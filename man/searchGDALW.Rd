@@ -20,7 +20,7 @@ A list with:
 }
 }
 \description{
-Finds `gdalinfo.exe` via `where /R`, derives `binDir` and `baseDir`,
+Finds `gdalinfo.exe` via `where.exe /R`, derives `binDir` and `baseDir`,
 classifies the installation type by path heuristics, and lists available
 GDAL CLI tools (`gdal*`) + python tools (`*.py`) in each `binDir`.
 }

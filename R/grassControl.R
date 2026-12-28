@@ -123,150 +123,6 @@ paramGRASSx <- function(set_default_GRASS = NULL, MP = "/usr/bin", ver_select = 
 }
 
 
-#' Search for valid GRASS GIS installations on Windows
-#'
-#' @param DL Character. Search root (e.g. `"C:/"`).
-#' @param quiet Logical. Suppress messages.
-#'
-#' @return `FALSE` or a `data.frame` with columns `instDir`, `version`, `installation_type`.
-#' @keywords internal
-#' @export
-searchGRASSW <- function(DL = "C:/", quiet = TRUE) {
-  
-  DL <- .bf_wpath(DL)
-  
-  if (!quiet) {
-    cat("\nsearching for GRASS installations - this may take a while\n")
-    cat("For providing the path manually see ?searchGRASSW \n")
-  }
-  
-  old_show_err <- getOption("show.error.messages")
-  old_warn <- getOption("warn")
-  on.exit({
-    options(show.error.messages = old_show_err)
-    options(warn = old_warn)
-  }, add = TRUE)
-  
-  options(show.error.messages = FALSE)
-  options(warn = -1)
-  
-  raw_GRASS <- try(
-    system(paste0("cmd.exe /c WHERE /R ", DL, " grass*.bat"), intern = TRUE),
-    silent = TRUE
-  )
-  
-  options(show.error.messages = TRUE)
-  options(warn = 0)
-  
-  if (methods::is(raw_GRASS, "try-error") || length(raw_GRASS) == 0) {
-    if (!quiet) {
-      message("::: NO GRASS installation found at: '", DL, "'")
-      message("::: NOTE: Links or symbolic links like 'C:/Documents' are not searched...")
-    }
-    return(FALSE)
-  }
-  
-  # standard "not found" outputs
-  not_found <- any(
-    grepl("File not found", raw_GRASS, fixed = TRUE) |
-      grepl("Datei nicht gefunden", raw_GRASS, fixed = TRUE) |
-      grepl("INFORMATION:", raw_GRASS, fixed = TRUE) |
-      grepl("FEHLER:", raw_GRASS, fixed = TRUE) |
-      grepl("ERROR:", raw_GRASS, fixed = TRUE)
-  )
-  
-  if (isTRUE(not_found)) {
-    if (!quiet) {
-      message("::: NO GRASS installation found at: '", DL, "'")
-      message("::: NOTE: Links or symbolic links like 'C:/Documents' are not searched...")
-    }
-    return(FALSE)
-  }
-  
-  installations_GRASS <- lapply(seq_along(raw_GRASS), function(i) {
-    
-    bf <- utils::shortPathName(raw_GRASS[i])
-    
-    batchfile_lines <- try(
-      system(paste0("cmd.exe /C TYPE ", bf), intern = TRUE),
-      silent = TRUE
-    )
-    if (methods::is(batchfile_lines, "try-error") || length(batchfile_lines) == 0) return(NULL)
-    
-    osgeo4w <- length(grep("OSGEO4W", batchfile_lines, value = TRUE)) > 0
-    nsis    <- length(grep("NSIS installer", batchfile_lines, value = TRUE)) > 0
-    
-    root_dir <- NA_character_
-    ver_char <- NA_character_
-    installerType <- NA_character_
-    
-    if (isTRUE(osgeo4w)) {
-      
-      bn <- basename(bf)
-      
-      # common launcher names (adjust if you want more)
-      if (tolower(bn) %in% c("grass78.bat", "grass79.bat", "grass83.bat", "grass84.bat")) {
-        root_dir <- dirname(dirname(bf))           # OSGeo4W root
-        ver_char <- gsub("[^0-9]", "", bn)         # "83" from "grass83.bat"
-        installerType <- "osgeo4w"
-      } else {
-        
-        # try to read OSGEO4W_ROOT=...
-        rd <- grep("OSGEO4W_ROOT", batchfile_lines, value = TRUE)
-        if (length(rd) > 0) {
-          rd <- rd[1]
-          pos <- regexpr("=", rd, fixed = TRUE)
-          if (pos > 0) root_dir <- substr(rd, pos + 1, nchar(rd))
-        }
-        
-        # try to infer version from env.bat path fragment containing grass-*
-        vv <- grep("\\benv\\.bat\\b", batchfile_lines, value = TRUE)
-        if (length(vv) > 0 && !is.na(root_dir)) {
-          vv <- vv[1]
-          m <- regmatches(vv, regexpr("grass-[0-9]+(\\.[0-9]+)*", vv))
-          if (length(m) > 0) ver_char <- m
-        }
-        
-        installerType <- "osgeo4w"
-      }
-    }
-    
-    if (isTRUE(nsis)) {
-      rd <- grep("set GISBASE=", batchfile_lines, value = TRUE)
-      if (length(rd) > 0) {
-        rd <- rd[1]
-        pos <- regexpr("=", rd, fixed = TRUE)
-        if (pos > 0) root_dir <- substr(rd, pos + 1, nchar(rd))
-      }
-      if (!is.na(root_dir)) {
-        m <- regmatches(root_dir, regexpr("[0-9]+(\\.[0-9]+)+", root_dir))
-        if (length(m) > 0) ver_char <- m
-      }
-      installerType <- "nsis"
-    }
-    
-    if (!is.na(root_dir) && nzchar(root_dir) && file.exists(root_dir)) {
-      data.frame(
-        instDir = root_dir,
-        version = ver_char,
-        installation_type = tolower(installerType),
-        stringsAsFactors = FALSE
-      )
-    } else {
-      NULL
-    }
-  })
-  
-  installations_GRASS <- do.call(rbind, installations_GRASS)
-  
-  if (is.null(installations_GRASS) || nrow(installations_GRASS) == 0) {
-    if (!quiet) cat("Did not find any valid GRASS installation at mount point", DL, "\n")
-    return(FALSE)
-  }
-  
-  installations_GRASS
-}
-
 #' @title Get GRASS GIS parameters on Windows
 #'
 #' @description
@@ -471,7 +327,7 @@ paramGRASSw <- function(set_default_GRASS = NULL,
 #' @export
 searchGRASSW <- function(DL = "C:/", quiet = TRUE) {
   
-  # keep your existing path normalizer (must exist in your package)
+  # Normalize the search root for Windows command calls.
   DL <- .bf_wpath(DL)
   
   if (!quiet) {
@@ -479,11 +335,11 @@ searchGRASSW <- function(DL = "C:/", quiet = TRUE) {
     cat("For providing the path manually see ?searchGRASSW \n")
   }
   
-  # ---- run bounded Windows search via WHERE ----
+  # WHERE recursively searches the requested root.
   raw_GRASS <- try(
     .link2gi_sys2(
       "cmd.exe",
-      args   = c("/c", "where", "/R", DL, "grass*.bat"),
+      args   = c("/c", "where", "/R", shQuote(DL), "grass*.bat"),
       stdout = TRUE,
       stderr = TRUE
     ),
@@ -521,12 +377,12 @@ searchGRASSW <- function(DL = "C:/", quiet = TRUE) {
   installations_GRASS <- lapply(seq_along(raw_GRASS), function(i) {
     
     bat <- raw_GRASS[i]
-    bat_sp <- utils::shortPathName(bat)
+    bat_sp <- gsub("\\\\", "/", .bf_wpath(bat))
     
     batchfile_lines <- try(
       .link2gi_sys2(
         "cmd.exe",
-        args   = c("/c", "type", bat_sp),
+        args   = c("/c", "type", shQuote(bat_sp)),
         stdout = TRUE,
         stderr = TRUE
       ),
@@ -548,10 +404,10 @@ searchGRASSW <- function(DL = "C:/", quiet = TRUE) {
       
       bn <- basename(bat_sp)
       
-      if (bn %in% c("grass78.bat", "grass79.bat", "grass83.bat")) {
+      if (grepl("^grass[0-9]+[.]bat$", bn, ignore.case = TRUE)) {
         
         root_dir <- dirname(dirname(bat_sp))
-        ver_char <- substr(bn, 6, 7)
+        ver_char <- gsub("[^0-9]", "", bn)
         installerType <- "osgeo4W"
         
       } else {
@@ -608,7 +464,7 @@ searchGRASSW <- function(DL = "C:/", quiet = TRUE) {
       data.frame(
         instDir = root_dir,
         version = ver_char,
-        installation_type = installerType,
+        installation_type = tolower(installerType),
         stringsAsFactors = FALSE
       )
     } else {

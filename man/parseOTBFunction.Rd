@@ -23,7 +23,7 @@ Legacy convenience wrapper that returns a list containing:
 }
 }
 \details{
-Under the hood this uses the NEW Self-describing API:
+Uses the shared introspection API:
 \code{\link[=otb_capabilities]{otb_capabilities()}} and \code{\link[=otb_args_spec]{otb_args_spec()}}.
 }
 \examples{

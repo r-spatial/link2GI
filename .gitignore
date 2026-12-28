@@ -8,3 +8,8 @@ src/*.so
 src/*.dll
 junk
 inst/doc
+
+# Local package checks and rendered tutorial output.
+*.Rcheck/
+/link2GI_*.tar.gz
+/otb_tutorial_out/

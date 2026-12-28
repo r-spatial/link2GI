@@ -34,20 +34,15 @@ getSpatialClass <- function(obj) {
 #'@export 
 #'
 add2Path <- function(newPath) {
-  exist <- FALSE
-  if (Sys.info()["sysname"] == "Windows") {
-    del <- ";"
-  } else {
-    del <- ":"
+  if (!is.character(newPath) || length(newPath) != 1L || is.na(newPath) || !nzchar(newPath)) {
+    stop("newPath must be a non-empty path.", call. = FALSE)
   }
-  p <- Sys.getenv("PATH")
-  if (substr(p, 1, nchar(newPath)) == newPath) {
-    exist <- TRUE
-  }
-  # if not exist append path to systempath
-  if (!exist) {
-    Sys.setenv(PATH = paste0(newPath, del, Sys.getenv("PATH")))
-  }
+  delimiter <- .Platform$path.sep
+  paths <- strsplit(Sys.getenv("PATH"), delimiter, fixed = TRUE)[[1]]
+  key <- function(path) if (identical(.Platform$OS.type, "windows")) tolower(gsub("\\\\", "/", path)) else path
+  paths <- paths[key(paths) != key(newPath)]
+  Sys.setenv(PATH = paste(c(newPath, paths), collapse = delimiter))
+  invisible(NULL)
 }
 
 readinteger <- function() {
@@ -59,123 +54,82 @@ readinteger <- function() {
   return(n)
 }
 
-if (!isGeneric("sf2gvec")) {
-  setGeneric("sf2gvec", function(x, ...) standardGeneric("sf2gvec"))
-}
-#' Write sf object directly to `GRASS` vector utilising an existing or creating a new GRASS environment
-#' @param x  \code{sf} object corresponding to the settings of the corresponding GRASS container
-#' @param obj_name name of GRASS layer
-#' @param epsg numeric epsg code
-#' @param gisdbase  GRASS gisDbase folder
-#' @param location  GRASS location name containing \code{obj_name)}
-#' @param gisdbase_exist logical switch if the GRASS gisdbase folder exist default is TRUE
-#' @author Chris Reudenbach
-#' @note  have a look at the \code{sf} capabilities to write direct to sqlite
-#' @export
+#' Import a vector object into GRASS
+#'
+#' Converts the input to sf, links the GRASS location, and imports the vector.
+#' File names are separate from GRASS map names. Case is preserved; characters
+#' outside letters, digits and underscores become underscores, and names starting
+#' with another character receive a v_ prefix. The same mapping is used by gvec2sf().
+#' @param x An sf, sfc or convertible sp vector object.
+#' @param epsg Optional EPSG identifier; inferred from x when omitted.
+#' @param obj_name GRASS vector map name, normalized as described above.
+#' @param gisdbase GRASS database directory; NULL uses the temporary directory.
+#' @param location GRASS location name.
+#' @param gisdbase_exist Link an existing location when TRUE; otherwise initialize one.
+#' @return Invisibly, the imported GRASS map name. Import failures are propagated.
+#' @md
 #' @importFrom sf st_as_sf
 #' @importFrom sf st_write
-#' @importFrom sf st_read 
-#' @examples 
-#' 
-#' run = FALSE
-#' if (run) {
-#' ## example 
-#' require(sf)
-#' require(sp)
-#' require(link2GI)
-#' data(meuse)
-#' meuse_sf = st_as_sf(meuse, 
-#'                     coords = c('x', 'y'), 
-#'                     crs = 28992, 
-#'                     agr = 'constant')
-#' 
-#' 
-#' # write data to GRASS and create gisdbase
-#' sf2gvec(x = meuse_sf,
-#'         obj_name = 'meuse_R-G',
-#'         gisdbase = '~/temp3/',
-#'         location = 'project1')
-#' 
-#' # read from existing GRASS          
-#' gvec2sf(x = meuse_sf,
-#'         obj_name = 'meuse_r_g',
-#'         gisdbase = '~/temp3',       
-#'         location = 'project1')
-#' 
-#' }
-sf2gvec <- function(x, epsg, obj_name, gisdbase, location, gisdbase_exist = FALSE) {
-  if (gisdbase_exist) {
+#' @importFrom sf st_read
+#' @example inst/examples/grass-vector.R
+#' @export
+sf2gvec <- function(x, epsg = NULL, obj_name, gisdbase, location, gisdbase_exist = FALSE) {
+  map <- .grass_vector_name(obj_name)
+  x_sf <- sf::st_as_sf(x)
+  input <- .grass_prepare_input(x_sf, epsg)
+  linked <- if (isTRUE(gisdbase_exist)) {
     linkGRASS(gisdbase = gisdbase, location = location, gisdbase_exist = TRUE)
   } else {
-    linkGRASS(x = x, gisdbase = gisdbase, location = location)
+    linkGRASS(x = input$x, epsg = input$epsg, gisdbase = gisdbase, location = location)
   }
-  path <- Sys.getenv("GISDBASE")
-  sq_name <- gsub(tolower(paste0(obj_name, ".sqlite")), pattern = "\\-", replacement = "_")
-  if (!inherits(x, "sf")) {
-    sf::st_as_sf(x, x_sf)
-  } else {
-    x_sf <- x
-  }
-  # if (!file.exists(file.path(path,sq_name)))
-  sf::st_write(x_sf, file.path(path, sq_name), append = FALSE)
-  epsg <- sf::st_crs(x)$epsg
-  ret <- try(rgrass::execGRASS("v.import", flags = c("overwrite", "o"), input = file.path(path, sq_name), epsg = as.numeric(epsg),
-                               output = gsub(tolower(sq_name), pattern = "\\.", replacement = ""), ignore.stderr = TRUE, intern = TRUE), silent = FALSE)
-  if (methods::is(ret, "try-error"))
-    return(cat("Data not found"))
-}
-if (!isGeneric("gvec2sf")) {
-  setGeneric("gvec2sf", function(x, ...) standardGeneric("gvec2sf"))
-}
-#' Converts from an existing `GRASS` environment an arbitrary vector dataset  into a  sf object
-#' @param x  sf object corresponding to the settings of the corresponding GRASS container
-#' @param obj_name name of GRASS layer
-#' @param gisdbase  GRASS gisDbase folder
-#' @param location  GRASS location name containing \code{obj_name}
-#' @param gisdbase_exist logical switch if the GRASS gisdbase folder exist default is TRUE
-#' @author Chris Reudenbach
-#' @note  have a look at the sf capabilities to read direct from sqlite
-#' @export
-#' @examples 
-#' 
-#' run = FALSE
-#' if (run) {
-#' ## example 
-#' require(sf)
-#' require(sp)
-#' require(link2GI)
-#' data(meuse)
-#' meuse_sf = st_as_sf(meuse, 
-#'                     coords = c('x', 'y'), 
-#'                     crs = 28992, 
-#'                     agr = 'constant')
-#' 
-#' 
-#' # write data to GRASS and create gisdbase
-#' sf2gvec(x = meuse_sf,
-#'         obj_name = 'meuse_R-G',
-#'         gisdbase = '~/temp3/',
-#'         location = 'project1')
-#' 
-#' # read from existing GRASS          
-#' gvec2sf(x = meuse_sf,
-#'         obj_name = 'meuse_r_g',
-#'         gisdbase = '~/temp3',       
-#'         location = 'project1')
-#' 
-#' }
-gvec2sf <- function(x, obj_name, gisdbase, location, gisdbase_exist = TRUE) {
-  if (gisdbase_exist)
-    linkGRASS(gisdbase = gisdbase, location = location, gisdbase_exist = TRUE) else linkGRASS(x, gisdbase = gisdbase, location = location)
-  path <- Sys.getenv("GISDBASE")
-  sq_name <- gsub(tolower(paste0(obj_name, ".sqlite")), pattern = "\\-", replacement = "_")
-  ret <- try(rgrass::execGRASS("v.out.ogr", flags = c("overwrite", "quiet"), input = gsub(tolower(sq_name), pattern = "\\.",
-                                                                                          replacement = ""), output = file.path(path, paste0(obj_name, "_new.sqlite")), format = "SQLite", ignore.stderr = TRUE,
-                               intern = TRUE), silent = TRUE)
-  if (!methods::is(ret, "try-error"))
-    return(sf::st_read(file.path(path, paste0(obj_name, "_new.sqlite")), quiet = TRUE)) else return(cat("Data not found"))
+  if (is.list(linked) && identical(linked$exist, FALSE)) stop("No valid GRASS installation found.", call. = FALSE)
+  path <- .grass_vector_workspace(gisdbase)
+  sqlite <- file.path(path, paste0(map, ".sqlite"))
+  sf::st_write(x_sf, sqlite, append = FALSE, quiet = TRUE)
+  .grass_exec("v.import", flags = c("overwrite", "o"), input = sqlite,
+              epsg = input$epsg, output = map, ignore.stderr = FALSE, intern = TRUE)
+  invisible(map)
 }
 
+#' Export a GRASS vector map as an sf object
+#'
+#' Uses the same map-name normalization as sf2gvec(). Export failures are
+#' propagated with their diagnostics.
+#' @param x Spatial reference object used when a new location must be created.
+#' @param obj_name GRASS map name, using the same value as for sf2gvec().
+#' @param gisdbase GRASS database directory; NULL uses the temporary directory.
+#' @param location GRASS location name.
+#' @param gisdbase_exist Link an existing location when TRUE.
+#' @return An sf object containing the exported vector data.
+#' @md
+#' @example inst/examples/grass-vector.R
+#' @export
+gvec2sf <- function(x, obj_name, gisdbase, location, gisdbase_exist = TRUE) {
+  map <- .grass_vector_name(obj_name)
+  linked <- if (isTRUE(gisdbase_exist)) {
+    linkGRASS(gisdbase = gisdbase, location = location, gisdbase_exist = TRUE)
+  } else linkGRASS(x = x, gisdbase = gisdbase, location = location)
+  if (is.list(linked) && identical(linked$exist, FALSE)) stop("No valid GRASS installation found.", call. = FALSE)
+  path <- .grass_vector_workspace(gisdbase)
+  sqlite <- file.path(path, paste0(map, "_new.sqlite"))
+  .grass_exec("v.out.ogr", flags = c("overwrite", "quiet"), input = map,
+              output = sqlite, format = "SQLite", ignore.stderr = FALSE, intern = TRUE)
+  sf::st_read(sqlite, quiet = TRUE)
+}
+
+.grass_vector_name <- function(name) {
+  if (!is.character(name) || length(name) != 1L || is.na(name) || !nzchar(name)) {
+    stop("obj_name must be a non-empty GRASS map name.", call. = FALSE)
+  }
+  name <- gsub("[^A-Za-z0-9_]", "_", name)
+  if (!grepl("^[A-Za-z]", name)) name <- paste0("v_", name)
+  name
+}
+
+.grass_vector_workspace <- function(gisdbase) {
+  if (is.null(gisdbase)) gisdbase <- tempdir()
+  normalizePath(path.expand(gisdbase), winslash = "/", mustWork = TRUE)
+}
 
 .bf_wpath <- function(path) {
   if (identical(path, "default")) path <- "C:/"
@@ -209,17 +163,6 @@ gvec2sf <- function(x, obj_name, gisdbase, location, gisdbase_exist = TRUE) {
   invisible(readline())
 }
 
-
-.reverse_bf_wpath <- function(path) {
-  path <- gsub("\\\\", "/", path)
-  # path = gsub('/', '\\\\', path)
-  path <- utils::shortPathName(path)
-  return(path)
-}
-.readkey <- function() {
-  cat("[press [ESC] to continue]")
-  line <- readline()
-}
 
 # ---- Minimal wrapper layer for testability (mock-friendly) ----
 

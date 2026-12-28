@@ -42,12 +42,28 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7-4" id="link2gi-07-4-development">link2GI 0.7-4 (development)<a class="anchor" aria-label="anchor" href="#link2gi-07-4-development"></a></h2>
 <div class="section level3">
+<h3 id="confirmed-interface-regressions-0-7-4">Confirmed interface regressions<a class="anchor" aria-label="anchor" href="#confirmed-interface-regressions-0-7-4"></a></h3>
+<ul><li>Infer GRASS raster-file projections after loading the dataset and preserve explicit EPSG values.</li>
+<li>Accept numeric-leading OTB parameter keys and validate templates across all installed applications.</li>
+<li>Respect explicit GDAL installations, validate quoted searches and preserve R options during selection.</li>
+<li>Keep project bootstrap aliases stable, source only R helpers and propagate startup failures.</li>
+<li>Normalize GRASS vector map names consistently across import/export and share executable examples.</li>
+<li>Validate SAGA executables, select numeric versions deterministically and avoid environment changes on invalid selections.</li>
+<li>Export global project paths as scalar values without inherited-name collisions.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="installation-discovery-and-projects-0-7-4">Installation discovery and projects<a class="anchor" aria-label="anchor" href="#installation-discovery-and-projects-0-7-4"></a></h3>
 <ul><li>Share bounded OTB search and deterministic version/type selection across platforms; accept root-only overrides and launcher-only bundles.</li>
 <li>Route Windows OTB help and execution through an isolated PowerShell environment and native argument handling; include Windows runtime tests.</li>
 <li>Add macOS loader paths and multiarch application directories; correct the GRASS configuration fallback.</li>
 <li>Make renv and rstudioapi optional; declare example and project bootstrap dependencies.</li>
 <li>Resolve preset library references, preserve additional packages, honor folder dry runs, and test generated project startup and phase configuration.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="source-cleanup-0-7-4">Source cleanup<a class="anchor" aria-label="anchor" href="#source-cleanup-0-7-4"></a></h3>
+<ul><li>Remove shadowed OTB, GDAL and GRASS implementations and obsolete project templates.</li>
+<li>Remove stale generated vignette copies and migration notes; synchronize release notes.</li>
+<li>Check source definitions in CI and keep local output artifacts out of package builds.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="examples-and-documentation-0-7-4">Examples and documentation<a class="anchor" aria-label="anchor" href="#examples-and-documentation-0-7-4"></a></h3>
@@ -68,18 +84,12 @@
 <h2 class="pkg-version" data-toc-text="0.7-3" id="link2gi-07-3">link2GI 0.7-3<a class="anchor" aria-label="anchor" href="#link2gi-07-3"></a></h2>
 <div class="section level3">
 <h3 id="changes-0-7-3">Changes<a class="anchor" aria-label="anchor" href="#changes-0-7-3"></a></h3>
-<ul><li>Added a deterministic GDAL CLI context based on linked system binaries (no implicit PATH usage).</li>
-<li>Introduced GDAL capability fingerprinting, help-derived minimal CLI skeletons, and NDJSON run logging to support reproducibility.</li>
-<li>Refactored GDAL discovery and linking to be platform-robust and non-redundant.</li>
-</ul></div>
-</div>
-    <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.7-3" id="link2gi-07-3-1">link2GI 0.7-3<a class="anchor" aria-label="anchor" href="#link2gi-07-3-1"></a></h2>
-<div class="section level3">
-<h3 id="changes-0-7-3-1">Changes<a class="anchor" aria-label="anchor" href="#changes-0-7-3-1"></a></h3>
-<ul><li>Unified and hardened platform discovery for GRASS, GDAL, and SAGA with strict OS guards and consistent return structures.</li>
-<li>Stabilized environment setup and binary resolution across platforms.</li>
-<li>Improved test suite and CRAN compliance; removed brittle mocks and fixed edge cases.</li>
+<ul><li><p>Added a deterministic GDAL CLI context based on linked system binaries (no implicit PATH usage).</p></li>
+<li><p>Introduced GDAL capability fingerprinting, help-derived minimal CLI skeletons, and NDJSON run logging to support reproducibility.</p></li>
+<li><p>Refactored GDAL discovery and linking to be platform-robust and non-redundant.</p></li>
+<li><p>Unified and hardened platform discovery for GRASS, GDAL, and SAGA with strict OS guards and consistent return structures.</p></li>
+<li><p>Stabilized environment setup and binary resolution across platforms.</p></li>
+<li><p>Improved test suite and CRAN compliance; removed brittle mocks and fixed edge cases.</p></li>
 </ul></div>
 </div>
     <div class="section level2">

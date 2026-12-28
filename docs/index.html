@@ -134,10 +134,9 @@ It creates a clear folder structure, initial scripts, configuration templates, a
 <p>The function generates a minimal workflow skeleton (<code>main-control.R</code>, <code>pre-processing.R</code>, <code>processing.R</code>, <code>post-processing.R</code>) with YAML-based configuration files in <code>src/configs/</code>. All project-specific settings are centralized in <code>src/functions/000_setup.R</code>. Project paths are exposed via a single <code>dirs</code> list, enabling simple, reproducible data handling.</p>
 <p>For details, see the article <a href="https://r-spatial.github.io/link2GI/articles/link2GI5.html">Reproducible Projects</a>.</p>
 <p>In RStudio, a new project can be created via<br><strong><em>File → New Project → New Directory → Create Project Structure (link2GI)</em></strong>.</p>
-<div class="float">
-<img src="https://raw.githubusercontent.com/r-spatial/link2GI/master/figures/usegui.gif" alt="Animated demonstration of the link2GI GUI workflow (select API, configure paths, run)."><div class="figcaption">Animated demonstration of the link2GI GUI workflow (select API, configure paths, run).</div>
-</div>
 <p>The <code>base</code> project preset needs only link2GI, yaml and rprojroot. Git, renv and opening RStudio are opt-in. The optional renv and rstudioapi packages are checked when requested. Preset library references are expanded before loading, and additional package names are preserved. See the <a href="https://r-spatial.github.io/link2GI/articles/link2GI5.html">executable project lifecycle</a>.</p>
+<p>For live GRASS regression tests, install <code>rgrass</code> and set <code>LINK2GI_TEST_GRASS=true</code>. Set <code>LINK2GI_RUN_GRASS_EXAMPLES=true</code> to execute the small local vector round trip in the function help and GRASS article. GRASS raster files are read before their EPSG code is inferred; an explicit EPSG value has priority. Import and export preserve the same GRASS vector map name.</p>
+<p>Explicit <code>linkGDAL(bin_GDAL=...)</code> paths take precedence over discovery. GDAL and SAGA candidates are validated before selection, and their numeric versions control automatic selection. Invalid selections leave the environment unchanged. Project helper errors stop startup and identify the failing script; canonical <code>src</code>, <code>functions</code>, and <code>configs</code> aliases remain stable with additional folders.</p>
 </div>
 </div>
 </div>

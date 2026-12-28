@@ -226,7 +226,8 @@ in a child process. On Linux/macOS the implementation expects a working
 launcher (<code>gili$launcher</code>) and uses an explicit environment map internally.</p>
 <p>The common command representation is a list where:</p><ul><li><p><code>cmd[[1]]</code> is the application name (character scalar), e.g. <code>"DimensionalityReduction"</code>.</p></li>
 <li><p>subsequent named entries represent CLI parameters <strong>without</strong> a leading dash,
-e.g. <code>cmd[["in"]]</code>, <code>cmd[["out"]]</code>, <code>cmd[["method"]]</code>.</p></li>
+e.g. <code>cmd[["in"]]</code>, <code>cmd[["out"]]</code>, <code>cmd[["method"]]</code>. Keys may start
+with a digit, as in <code>cmd[["2wgs84"]]</code> for HomologousPointsExtraction.</p></li>
 <li><p>values are character scalars, <code>NA_character_</code> (placeholder), or for pixel-typed
 output parameters a character vector <code>c(path, pixel_type)</code>.</p></li>
 <li><p>templates carry their parameter spec and automatic defaults in attributes;

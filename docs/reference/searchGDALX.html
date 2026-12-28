@@ -84,8 +84,8 @@ You may also pass a single directory (e.g. `"/usr"`).</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>This implementation is portable: it does NOT use GNU-only `find` primaries
-such as `-readable`, and it uses `system2(..., args=...)` with proper token
-separation (no shell parsing assumptions).</p>
+such as `-readable` or `-executable`. Process arguments are quoted, diagnostics
+are captured separately, and candidates are checked for existence and execution access.</p>
     </div>
 
     <div class="section level2">

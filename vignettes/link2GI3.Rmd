@@ -207,3 +207,18 @@ rgrass::execGRASS("g.list", type = "vector")
 rgrass::execGRASS("v.info", map = vname)
 ```
 
+
+## Small executable vector round trip
+
+This example uses two local points, preserves the map name and verifies the sf
+result. Set `LINK2GI_RUN_GRASS_EXAMPLES=true` and install rgrass to execute the
+GRASS operations. Import and export use the same normalized map name; failures
+are propagated with their diagnostics.
+
+```{r grass-vector-setup, include=FALSE, purl=FALSE}
+knitr::read_chunk(system.file("examples", "grass-vector.R", package = "link2GI", mustWork = TRUE),
+                  labels = "grass-vector")
+```
+
+```{r grass-vector}
+```

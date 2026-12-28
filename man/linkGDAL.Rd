@@ -2,7 +2,7 @@
 % Please edit documentation in R/linkGDAL.R
 \name{linkGDAL}
 \alias{linkGDAL}
-\title{Locate and set up 'GDAL' API bindings}
+\title{Locate and set up GDAL command-line bindings}
 \usage{
 linkGDAL(
   bin_GDAL = NULL,
@@ -13,41 +13,64 @@ linkGDAL(
 )
 }
 \arguments{
-\item{bin_GDAL}{string contains path to where the gdal binaries are located}
+\item{bin_GDAL}{Optional bin directory or full gdalinfo executable path.}
 
-\item{searchLocation}{string hard drive letter default is \code{C:/}}
+\item{searchLocation}{Search roots passed to findGDAL() when bin_GDAL is NULL.}
 
-\item{ver_select}{Boolean default is FALSE. If there is more than one 'GDAL' installation and \code{ver_select} = TRUE the user can select interactively the preferred 'GDAL' version}
+\item{ver_select}{FALSE selects the newest numeric version, with path order
+breaking ties; TRUE prompts interactively when several installations exist;
+a positive integer selects a row. Unknown versions use lexical path order.}
 
-\item{quiet}{Boolean  switch for suppressing messages default is TRUE}
+\item{quiet}{Suppress selection messages.}
 
-\item{returnPaths}{Boolean if set to FALSE the paths of the selected version are written 
-to the PATH variable only, otherwise all paths and versions of the installed GRASS versions ae returned.}
+\item{returnPaths}{Return the descriptor when TRUE; FALSE applies environment setup invisibly.}
 }
 \value{
-add gdal paths to the environment and creates global variables path_GDAL
+A list with path, bin, py, installed, version and exist. Invalid explicit
+paths return exist=FALSE without falling back to another installation.
 }
 \description{
-Locate and set up  \href{https://gdal.org/}{'GDAL - Geospatial Data Abstraction Librar'} API bindings
-}
-\details{
-It looks for the \code{gdalinfo(.exe)} file. If the file is found in a \code{bin} folder it is assumed to be a valid 'GDAL' binary installation.
-
-if called without any parameter \code{linkGDAL()} it performs a full search over the hard drive \code{C:}. If it finds one or more 'GDAL' binaries it will take the first hit. You have to set \code{ver_select = TRUE} for an interactive selection of the preferred version.
-}
-\note{
-You may also set the path manually. Using a 'OSGeo4W64' \url{https://trac.osgeo.org/osgeo4w/} installation it is typically \code{C:/OSGeo4W64/bin/}
+An explicit bin_GDAL directory or gdalinfo executable takes precedence over
+discovery. Candidates must contain an executable gdalinfo. Every successful
+selection prepends its bin directory to PATH and resolves local GDAL data.
 }
 \examples{
-\dontrun{
-# call if you do not have any idea if and where GDAL is installed
-gdal<-linkGDAL()
-if (gdal$exist) {
-# call it for a default OSGeo4W installation of the GDAL
-print(gdal)
+# Set LINK2GI_GDAL_BIN to the directory containing your GDAL executables.
+gdal_bin <- Sys.getenv("LINK2GI_GDAL_BIN")
+if (nzchar(gdal_bin)) {
+  workdir <- tempfile("link2gi gdal ")
+  dir.create(workdir)
+  ctx <- link2GI::gdal_context(
+    binDir = gdal_bin,
+    log_file = file.path(workdir, "gdal-run.ndjson"),
+    help_cache_dir = file.path(workdir, "help")
+  )
+  version <- link2GI::run_gdal(ctx, "gdalinfo", "--version")
+  stopifnot(version$status == 0L)
+  print(version$stdout)
+
+  # Reuse an existing linkGDAL() result when one is already available.
+  gdal_link <- link2GI::linkGDAL(bin_GDAL = gdal_bin)
+  stopifnot(isTRUE(gdal_link$exist))
+  linked_ctx <- link2GI::gdal_context_from_link(
+    gdal_link, log_file = ctx$log_file, help_cache_dir = ctx$help_cache_dir
+  )
+
+  help_text <- link2GI::gdal_help(ctx, "gdal_translate")
+  skel <- link2GI::gdal_skeleton(ctx, "gdal_translate")
+  infile <- system.file("ex/elev.tif", package = "terra")
+  outfile <- file.path(workdir, "translated image.tif")
+  args <- link2GI::gdal_build_args(
+    skel, opts = list(of = "GTiff", ot = "Float32"),
+    positional = c(infile, outfile)
+  )
+  translated <- link2GI::run_gdal(ctx, "gdal_translate", args)
+  if (translated$status != 0L) stop(paste(translated$stderr, collapse = "\n"))
+  gdal_result <- terra::rast(outfile)
+  print(terra::nlyr(gdal_result))
+
+  # Fingerprinting also probes ogrinfo and gdalsrsinfo when available.
+  fingerprint <- link2GI::gdal_fingerprint(ctx)
+  print(fingerprint$gdalinfo_version)
 }
-}
-}
-\author{
-Chris Reudenbach
 }

@@ -100,6 +100,7 @@ The function returns settings without modifying the installed configuration.</p>
 <span class="r-in"><span>    <span class="va">root</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"link2gi base project "</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">dirs</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="initProj.html">initProj</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>      root_folder <span class="op">=</span> <span class="va">root</span>, standard_setup <span class="op">=</span> <span class="st">"base"</span>, appendlibs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>      folders <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"extra/configs"</span>, <span class="st">"extra/functions"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>      init_git <span class="op">=</span> <span class="cn">FALSE</span>, init_renv <span class="op">=</span> <span class="cn">FALSE</span>, openproject <span class="op">=</span> <span class="cn">FALSE</span></span></span>
 <span class="r-in"><span>    <span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="co"># Opening the generated .Rproj in RStudio normally sets this directory.</span></span></span>
@@ -112,8 +113,10 @@ The function returns settings without modifying the installed configuration.</p>
 <span class="r-in"><span>  <span class="op">}</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">project_example</span><span class="op">$</span><span class="va">dirs</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "data"      "docs"      "tmp"       "source"    "results"   "clean"    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [7] "run"       "figures"   "src"       "functions" "configs"  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "data"            "docs"            "tmp"             "source"         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5] "results"         "clean"           "run"             "figures"        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9] "extra_configs"   "extra_functions" "src"             "functions"      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "configs"        </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -12,48 +12,13 @@ NULL
 # - Provide a GDAL "fingerprint" and NDJSON run logs for reproducibility.
 # - Provide a minimal, valid skeleton generated from "--help" (no fake semantics).
 #
-# Dependencies: base R only (optional jsonlite if installed; falls back to safe writer)
+# JSON logging uses jsonlite, declared in Imports.
 # ------------------------------------------------------------------------------
 
 # ---- small helpers ------------------------------------------------------------
 
 # helper: null-coalescing
 `%||%` <- function(a, b) if (is.null(a)) b else a
-
-# helper: normalize a "gdal link" list to a context with guaranteed fields
-gdal_normalize_ctx <- function(gdal) {
-  if (!is.list(gdal)) stop("gdal must be a list/context.", call. = FALSE)
-  
-  # env: always a named character vector
-  env <- gdal$env
-  if (is.null(env)) {
-    env <- character(0)
-  } else if (is.environment(env)) {
-    env <- as.list(env, all.names = TRUE)
-  }
-  
-  if (is.list(env)) {
-    # flatten list -> named character vector (first element only)
-    env <- vapply(names(env), function(nm) {
-      x <- env[[nm]]
-      if (length(x) == 0 || is.null(x)) NA_character_ else as.character(x[[1]])
-    }, FUN.VALUE = character(1))
-    names(env) <- names(env) %||% character(0)
-  } else {
-    env <- as.character(env)
-    if (is.null(names(env))) names(env) <- character(length(env))
-  }
-  
-  if (length(env) == 0 || is.null(names(env))) {
-    env <- setNames(character(0), character(0))
-  }
-  
-  gdal$env <- env
-  
-  # also guarantee a place for binDir/path if your downstream expects it
-  gdal$path <- gdal$path %||% gdal$binDir %||% NA_character_
-  gdal
-}
 
 # safe getter for env keys
 .gdal_env_get <- function(env, key, default = NA_character_) {
@@ -64,34 +29,6 @@ gdal_normalize_ctx <- function(gdal) {
   if (is.null(v) || length(v) == 0) default else as.character(v[[1]])
 }
 
-
-# ---- PATCH the two callers (minimal edits) ----
-
-gdal_fingerprint <- function(gdal) {
-  gdal <- gdal_normalize_ctx(gdal)
-  
-  list(
-    path      = gdal$path %||% NA_character_,
-    gdal_data = gdal_env_get(gdal, "GDAL_DATA", NA_character_),
-    # add whatever you already fingerprint (version, exe paths, etc.)
-    env_keys  = names(gdal$env)
-  )
-}
-
-gdal_skeleton <- function(gdal, tool) {
-  gdal <- gdal_normalize_ctx(gdal)
-  
-  gdald <- gdal_env_get(gdal, "GDAL_DATA", NA_character_)
-  # ... keep your current skeleton logic; just do NOT index gdal$env blindly.
-  # Example placeholder:
-  list(
-    tool = tool,
-    gdal_data = gdald,
-    args = list()
-  )
-}
-
-`%||%` <- function(a, b) if (!is.null(a)) a else b
 
 .gdal_norm <- function(x) normalizePath(x, winslash = "/", mustWork = FALSE)
 
@@ -120,51 +57,10 @@ gdal_skeleton <- function(gdal, tool) {
   invisible(path)
 }
 
-# NDJSON: prefer jsonlite if available; otherwise write a conservative JSON line
-.gdal_json_line <- function(x) {
-  if (requireNamespace("jsonlite", quietly = TRUE)) {
-    return(jsonlite::toJSON(x, auto_unbox = TRUE, null = "null", na = "null", digits = NA))
-  }
-  # Fallback: minimal JSON builder (strings + numeric + logical + NULL + lists)
-  esc <- function(s) {
-    s <- gsub("\\\\", "\\\\\\\\", s)
-    s <- gsub("\"", "\\\\\"", s)
-    s <- gsub("\r", "\\\\r", s, fixed = TRUE)
-    s <- gsub("\n", "\\\\n", s, fixed = TRUE)
-    s <- gsub("\t", "\\\\t", s, fixed = TRUE)
-    s
-  }
-  atom <- function(v) {
-    if (is.null(v)) return("null")
-    if (length(v) == 0) return("[]")
-    if (is.logical(v)) return(ifelse(is.na(v), "null", ifelse(v, "true", "false")))
-    if (is.numeric(v)) return(ifelse(is.na(v), "null", format(v, scientific = FALSE, trim = TRUE)))
-    if (is.character(v)) return(paste0("\"", esc(v), "\""))
-    if (inherits(v, "POSIXt")) return(paste0("\"", esc(format(v, "%Y-%m-%dT%H:%M:%S%z")), "\""))
-    paste0("\"", esc(as.character(v)), "\"")
-  }
-  build <- function(obj) {
-    if (is.null(obj)) return("null")
-    if (is.atomic(obj) && length(obj) == 1) return(atom(obj))
-    if (is.atomic(obj) && length(obj) > 1) return(paste0("[", paste(vapply(obj, atom, ""), collapse = ","), "]"))
-    if (is.list(obj)) {
-      nms <- names(obj) %||% rep("", length(obj))
-      if (is.null(names(obj)) || all(nms == "")) {
-        return(paste0("[", paste(vapply(obj, build, ""), collapse = ","), "]"))
-      }
-      parts <- mapply(function(k, v) paste0("\"", esc(k), "\":", build(v)),
-                      k = nms, v = obj, SIMPLIFY = TRUE, USE.NAMES = FALSE)
-      return(paste0("{", paste(parts, collapse = ","), "}"))
-    }
-    atom(as.character(obj))
-  }
-  build(x)
-}
-
 gdal_append_ndjson <- function(file, record) {
   stopifnot(is.character(file), length(file) == 1)
   .gdal_mkdirp(dirname(file))
-  line <- .gdal_json_line(record)
+  line <- jsonlite::toJSON(record, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
   con <- file(file, open = "a", encoding = "UTF-8")
   on.exit(close(con), add = TRUE)
   writeLines(line, con = con, sep = "\n", useBytes = TRUE)
@@ -195,7 +91,7 @@ gdal_context <- function(binDir,
   stopifnot(is.character(binDir), length(binDir) == 1)
   binDir <- .gdal_norm(binDir)
   
-  # minimal set; you can extend ad-hoc without breaking anything
+  # Supported utility names; full executable paths are also accepted by run_gdal().
   cmds <- c("gdalinfo", "gdalwarp", "gdal_translate", "gdalbuildvrt",
             "gdalsrsinfo", "ogr2ogr", "ogrinfo", "gdaladdo", "gdal_calc")
   ext <- .gdal_bin_ext()

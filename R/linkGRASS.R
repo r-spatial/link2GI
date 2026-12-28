@@ -11,7 +11,9 @@
 #'   Supported classes are `terra::SpatRaster`, `sf`, `sp`, `stars`,
 #'   or a file path to a raster dataset.
 #' @param epsg Integer EPSG code used to define the GRASS projection.
-#'   If `NULL`, the EPSG code is inferred from `x` when possible.
+#'   If `NULL`, raster files are read before inferring the EPSG code from `x`.
+#'   An explicit value takes precedence. Missing CRS information defaults to
+#'   EPSG 4326; a known CRS without an EPSG identifier requires an explicit value.
 #' @param default_GRASS Optional character vector defining a GRASS installation
 #'   (e.g. `c("/usr/lib/grass83", "8.3.2", "grass")`).
 #' @param search_path Character path used to search for GRASS installations.
@@ -92,46 +94,10 @@ linkGRASS <- function(x = NULL, epsg = NULL, default_GRASS = NULL, search_path =
     tempdir()
   }
   
-  # EPSG inference (only if x is provided)
-  if (is.null(epsg) && !is.null(x)) {
-    crs_info <- try(sf::st_crs(x), silent = TRUE)
-    if (!methods::is(crs_info, "try-error")) {
-      epsg <- crs_info$epsg
-    }
-  }
-  if (is.na(epsg) || is.null(epsg)) epsg <- 4326
-  
-  # normalize/convert x types
-  if (!is.null(x)) {
-    
-    if (inherits(x, "character")) {
-      xr <- terra::rast(x)
-      if (is.na(terra::crs(xr)) || terra::crs(xr) == "") {
-        terra::crs(xr) <- sf::st_crs(as.numeric(epsg))$wkt
-      }
-      x <- xr
-      
-    } else if (inherits(x, "SpatRaster")) {
-      xr <- terra::rast(x)
-      if (is.na(terra::crs(xr)) || terra::crs(xr) == "") {
-        terra::crs(xr) <- sf::st_crs(as.numeric(epsg))$wkt
-      }
-      x <- xr
-      
-    } else if (inherits(x, c("RasterLayer", "RasterStack", "RasterBrick", "Satellite",
-                             "SpatialGridDataFrame", "SpatialPixelsDataFrame"))) {
-      xr <- terra::rast(x)
-      if (is.na(terra::crs(xr)) || terra::crs(xr) == "") {
-        terra::crs(xr) <- sf::st_crs(as.numeric(epsg))$wkt
-      }
-      x <- xr
-      
-    } else if (inherits(x, "stars")) {
-      epsg <- attributes(x)$dimensions[[1]]$refsys$epsg
-      if (is.na(epsg) || is.null(epsg)) epsg <- 4326
-    }
-  }
-  
+  input <- .grass_prepare_input(x, epsg)
+  x <- input$x
+  epsg <- input$epsg
+
   # search for GRASS on your system
   if (Sys.info()["sysname"] == "Windows") {
     if (is.null(search_path)) search_path <- "C:/"
@@ -151,7 +117,7 @@ linkGRASS <- function(x = NULL, epsg = NULL, default_GRASS = NULL, search_path =
   
   if (!grass_found) {
     if (is.list(grass)) grass$exist <- FALSE
-    if (!quiet) return(rgrass::gmeta())
+    if (!quiet) return(.grass_meta())
     if (returnPaths) return(grass)
     return(invisible(NULL))
   }
@@ -176,7 +142,7 @@ linkGRASS <- function(x = NULL, epsg = NULL, default_GRASS = NULL, search_path =
         )
       }
     }
-    rgrass::initGRASS(
+    .grass_init(
       gisBase  = grass$gisbase_GRASS,
       home     = home,
       gisDbase = path.expand(gisdbase),
@@ -255,7 +221,7 @@ linkGRASS <- function(x = NULL, epsg = NULL, default_GRASS = NULL, search_path =
       
       if (!.in_osgeo4w_env()) {
         # grass$installed$instDir or the root you detected (OSGeo4W root)
-        # In your current data.frame this is exactly instDir
+        # instDir contains the selected installation root.
         .activate_osgeo4w_env(osgeo4w_root = grass$installed$instDir[[1]], quiet = quiet)
       }
     }
@@ -263,7 +229,7 @@ linkGRASS <- function(x = NULL, epsg = NULL, default_GRASS = NULL, search_path =
     
     # start GRASS setup: create TEMPORARY GRASS location
     suppressWarnings(
-      rgrass::initGRASS(
+      .grass_init(
         gisBase  = grass$gisbase_GRASS,
         home     = home,
         gisDbase = gisdbase,
@@ -276,11 +242,11 @@ linkGRASS <- function(x = NULL, epsg = NULL, default_GRASS = NULL, search_path =
     
     # ---- FIX 1: do NOT pass "quiet" as a flag ----
     # ensure projection files are written to PERMANENT
-    rgrass::execGRASS("g.proj", flags = c("c", "f"), epsg = as.numeric(epsg))
+    .grass_exec("g.proj", flags = c("c", "f"), epsg = as.numeric(epsg))
     
     # ---- FIX 2: region setup (strings already) ----
     # do NOT pass "quiet" as a flag
-    rgrass::execGRASS(
+    .grass_exec(
       "g.region",
       flags = "d",
       n = as.character(ymax),
@@ -291,7 +257,7 @@ linkGRASS <- function(x = NULL, epsg = NULL, default_GRASS = NULL, search_path =
     )
   }
   
-  if (!quiet) return(rgrass::gmeta())
+  if (!quiet) return(.grass_meta())
   if (returnPaths) return(grass)
   invisible(NULL)
 }

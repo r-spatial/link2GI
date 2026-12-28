@@ -1,24 +1,11 @@
 # Locate and describe Orfeo ToolBox (OTB) API bindings
 
-Public wrapper that dispatches to OS-specific implementations. No PATH
-mutation, no environment setup here.
-
-Dispatcher that selects the platform-specific OTB locator. This function
-is non-invasive: it does NOT modify PATH or ENV.
+Locate an installation using the shared platform-aware discovery
+contract. No PATH mutation, no environment setup here.
 
 ## Usage
 
 ``` r
-linkOTB(
-  bin_OTB = NULL,
-  root_OTB = NULL,
-  type_OTB = NULL,
-  searchLocation = NULL,
-  ver_select = FALSE,
-  quiet = TRUE,
-  returnPaths = TRUE
-)
-
 linkOTB(
   bin_OTB = NULL,
   root_OTB = NULL,

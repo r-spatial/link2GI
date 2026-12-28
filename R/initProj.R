@@ -211,7 +211,8 @@ initProj <- function(root_folder = ".", folders = NULL, init_git = NULL, init_re
 #' Reconstruct a project's directories and runtime setup
 #'
 #' Create or describe directories, load requested packages and optionally source
-#' helper functions. Missing requested packages are installed. Empty package
+#' R helper functions into the calling environment. Helper errors stop startup
+#' and identify the failing file. Missing requested packages are installed. Empty package
 #' names are ignored. Explicit arguments take precedence over a selected preset.
 #' @param root_folder Project root directory.
 #' @param folders Relative subfolder paths.
@@ -246,6 +247,13 @@ setupProj <- function(root_folder = tempdir(), folders = c("data", "data/tmp"), 
   }
   # Create folders
   folders <- createFolders(root_folder, folders, create_folders = create_folders)
+  # Canonical bootstrap aliases stay stable when extra folders share basenames.
+  canonical <- c(src = "src", functions = "src/functions", configs = "src/configs")
+  for (alias in names(canonical)) {
+    path <- file.path(.project_root(root_folder), canonical[[alias]])
+    index <- match(path, unlist(folders, use.names = FALSE))
+    if (!is.na(index)) names(folders)[index] <- alias
+  }
   # Set global environment if necessary
   if (global)
     makeGlobalVariable(names = names(folders), values = folders)
@@ -253,7 +261,7 @@ setupProj <- function(root_folder = tempdir(), folders = c("data", "data/tmp"), 
   loadLibraries(libs)
   # Source functions
   if (source_functions)
-    sourceFunctions(fcts_folder, setup_script)
+    sourceFunctions(fcts_folder, setup_script, envir = parent.frame())
   return(folders)
 }
 #' Generates a variable with a certain value in the R environment
@@ -273,15 +281,15 @@ setupProj <- function(root_folder = tempdir(), folders = c("data", "data/tmp"), 
 #' }
 #'
 makeGlobalVariable <- function(names, values) {
-  if (!exists("enivmaR"))
-    enivmaR <- new.env(parent = globalenv())
-  for (i in seq(length(names))) {
-    if (exists(names[i], envir = enivmaR)) {
-      warning(paste("The variable", names[i], "already exist in .GlobalEnv"))
+  if (length(names) != length(values)) stop("Each global name needs one value.", call. = FALSE)
+  for (i in seq_along(names)) {
+    if (exists(names[i], envir = .GlobalEnv, inherits = FALSE)) {
+      warning("The variable ", names[i], " already exists in .GlobalEnv", call. = FALSE)
     } else {
-      assign(names[i], values[i], envir = enivmaR, inherits = TRUE)
+      assign(names[i], values[[i]], envir = .GlobalEnv)
     }
   }
+  invisible(NULL)
 }
 #' Extent folder list by git repository
 #'
@@ -348,7 +356,9 @@ loadLibraries <- function(libs) {
 #' @param fcts_folder path of the folder holding the functions. All files in
 #' this folder will be sourced at project start.
 #'
-#' @return  Information if sourcing was successfull based on try function.
+#' @param envir Environment receiving the sourced helper definitions.
+#' @param setup_script Exact bootstrap basename excluded from sourcing.
+#' @return Invisibly, the sourced file paths. Errors identify the failing file.
 #'
 #' @keywords internal
 #'
@@ -356,15 +366,15 @@ loadLibraries <- function(libs) {
 #' \dontrun{
 #' # sourceFunctions(fcts_folder = '~/project/src/fcts')
 #' }
-sourceFunctions <- function(fcts_folder, setup_script) {
-  fcts <- list.files(fcts_folder, full.names = TRUE, recursive = TRUE)
-  if (TRUE %in% grepl(setup_script, fcts))
-    fcts <- fcts[-grep(pattern = setup_script, x = fcts)]
-  success <- lapply(fcts, function(f) {
-    try(source(f), silent = TRUE)
-  })
-  names(success) <- fcts
-  return(success)
+sourceFunctions <- function(fcts_folder, setup_script, envir = parent.frame()) {
+  files <- list.files(fcts_folder, pattern = "[.][Rr]$", full.names = TRUE, recursive = TRUE)
+  files <- files[basename(files) != setup_script]
+  for (file in files) {
+    tryCatch(sys.source(file, envir = envir), error = function(error) {
+      stop("Failed to source project helper '", file, "': ", conditionMessage(error), call. = FALSE)
+    })
+  }
+  invisible(files)
 }
 #' Saves data in rds format and adds a yaml metadata file.
 #'

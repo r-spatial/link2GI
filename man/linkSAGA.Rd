@@ -52,12 +52,13 @@ The selection strategy is:
   \item If exactly one installation is found, it is used.
   \item If multiple are found and `ver_select` is numeric, the indexed installation is used.
   \item If multiple are found and `ver_select = TRUE`, an interactive selection is requested.
-  \item If multiple are found and `ver_select = FALSE`, the "latest" entry is chosen
-        (currently: last row; improve later by a numeric version compare).
+  \item If multiple are found and `ver_select = FALSE`, the newest numeric version is chosen.
+        Ties and unknown versions use lexical path order.
 }
 
 On Windows, SAGA uses different module folder conventions depending on version
 (e.g., `tools/` vs `modules/`). This function tries to derive the correct module
-directory based on the detected version.
+directory from existing module paths or tools/modules subdirectories. Invalid
+candidates and invalid row selections do not modify environment variables.
 }
 \keyword{internal}

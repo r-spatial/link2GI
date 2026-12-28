@@ -296,3 +296,9 @@ uses the same process environment as
 [`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md)
 and returns output paths. The example verifies the resulting files
 instead of trying to plot a status code.
+
+OTB keys may begin with a digit. For example, the `2wgs84` key in
+`HomologousPointsExtraction` is accessed as `cmd[["2wgs84"]]`. The
+parser and command validator use the same key grammar. The optional
+schema integration test checks templates for every application found in
+the configured installation.

@@ -56,7 +56,7 @@ if (nzchar(gdal_bin)) {
   print(version$stdout)
 
   # Reuse an existing linkGDAL() result when one is already available.
-  gdal_link <- link2GI::linkGDAL(searchLocation = gdal_bin)
+  gdal_link <- link2GI::linkGDAL(bin_GDAL = gdal_bin)
   stopifnot(isTRUE(gdal_link$exist))
   linked_ctx <- link2GI::gdal_context_from_link(
     gdal_link, log_file = ctx$log_file, help_cache_dir = ctx$help_cache_dir

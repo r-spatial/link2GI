@@ -43,7 +43,7 @@ Chris Reudenbach
 
 ``` r
 if (FALSE) { # \dontrun{
-# set selected 'GRASS GIS' installation folders 
+# set selected 'GRASS GIS' installation folders
 setenvGRASSw(root_GRASS = 'C:\\PROGRA~1\\QGIS2~1.18',
              grass_version =  'grass-7.2.1',
              installation_type =  'osgeo4W')

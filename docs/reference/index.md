@@ -19,12 +19,14 @@
 - [`gdal_skeleton()`](https://r-spatial.github.io/link2GI/reference/gdal_skeleton.md)
   : Build a minimal CLI skeleton from "–help"
 - [`gvec2sf()`](https://r-spatial.github.io/link2GI/reference/gvec2sf.md)
-  : Converts from an existing \`GRASS\` environment an arbitrary vector
-  dataset into a sf object
+  : Export a GRASS vector map as an sf object
 - [`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
   : Create a project scaffold
+- [`link2GI-package`](https://r-spatial.github.io/link2GI/reference/link2GI.md)
+  [`link2GI`](https://r-spatial.github.io/link2GI/reference/link2GI.md)
+  : Bridges from R to external GIS command-line tools
 - [`linkGDAL()`](https://r-spatial.github.io/link2GI/reference/linkGDAL.md)
-  : Locate and set up 'GDAL' API bindings
+  : Locate and set up GDAL command-line bindings
 - [`linkGRASS()`](https://r-spatial.github.io/link2GI/reference/linkGRASS.md)
   : Locate and set up GRASS GIS API bindings
 - [`linkOTB()`](https://r-spatial.github.io/link2GI/reference/linkOTB.md)
@@ -60,5 +62,4 @@
 - [`setup_default()`](https://r-spatial.github.io/link2GI/reference/setup_default.md)
   : Inspect project presets and resolve library lists
 - [`sf2gvec()`](https://r-spatial.github.io/link2GI/reference/sf2gvec.md)
-  : Write sf object directly to \`GRASS\` vector utilising an existing
-  or creating a new GRASS environment
+  : Import a vector object into GRASS

@@ -2,6 +2,23 @@
 
 ## link2GI 0.7-4 (development)
 
+### Confirmed interface regressions
+
+- Infer GRASS raster-file projections after loading the dataset and
+  preserve explicit EPSG values.
+- Accept numeric-leading OTB parameter keys and validate templates
+  across all installed applications.
+- Respect explicit GDAL installations, validate quoted searches and
+  preserve R options during selection.
+- Keep project bootstrap aliases stable, source only R helpers and
+  propagate startup failures.
+- Normalize GRASS vector map names consistently across import/export and
+  share executable examples.
+- Validate SAGA executables, select numeric versions deterministically
+  and avoid environment changes on invalid selections.
+- Export global project paths as scalar values without inherited-name
+  collisions.
+
 ### Installation discovery and projects
 
 - Share bounded OTB search and deterministic version/type selection
@@ -17,6 +34,15 @@
 - Resolve preset library references, preserve additional packages, honor
   folder dry runs, and test generated project startup and phase
   configuration.
+
+### Source cleanup
+
+- Remove shadowed OTB, GDAL and GRASS implementations and obsolete
+  project templates.
+- Remove stale generated vignette copies and migration notes;
+  synchronize release notes.
+- Check source definitions in CI and keep local output artifacts out of
+  package builds.
 
 ### Examples and documentation
 
@@ -46,18 +72,18 @@
 
 - Added a deterministic GDAL CLI context based on linked system binaries
   (no implicit PATH usage).
+
 - Introduced GDAL capability fingerprinting, help-derived minimal CLI
   skeletons, and NDJSON run logging to support reproducibility.
+
 - Refactored GDAL discovery and linking to be platform-robust and
   non-redundant.
 
-## link2GI 0.7-3
-
-### Changes
-
 - Unified and hardened platform discovery for GRASS, GDAL, and SAGA with
   strict OS guards and consistent return structures.
+
 - Stabilized environment setup and binary resolution across platforms.
+
 - Improved test suite and CRAN compliance; removed brittle mocks and
   fixed edge cases.
 

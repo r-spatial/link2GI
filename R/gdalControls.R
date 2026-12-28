@@ -11,85 +11,52 @@
 #' setenvGDAL("C:/OSGeo4W64/bin")
 #' }
 setenvGDAL <- function(bin_GDAL = NULL) {
-  
-  sys <- Sys.info()[["sysname"]]
-  
-  if (is.null(bin_GDAL) || !nzchar(bin_GDAL)) {
+  if (!is.character(bin_GDAL) || length(bin_GDAL) != 1L || is.na(bin_GDAL) || !nzchar(bin_GDAL)) {
     stop("setenvGDAL(): 'bin_GDAL' must be a non-empty path.", call. = FALSE)
   }
-  
-  bin_GDAL <- path.expand(as.character(bin_GDAL))
-  
-  # allow passing gdalinfo(.exe) instead of bin directory
-  if (file.exists(bin_GDAL) && !dir.exists(bin_GDAL)) {
-    bin_GDAL <- dirname(bin_GDAL)
+  if (file.exists(bin_GDAL) && !dir.exists(bin_GDAL)) bin_GDAL <- dirname(bin_GDAL)
+  bin_GDAL <- normalizePath(path.expand(bin_GDAL), winslash = "/", mustWork = TRUE)
+  if (!dir.exists(bin_GDAL)) stop("GDAL bin directory does not exist: ", bin_GDAL, call. = FALSE)
+  root <- dirname(bin_GDAL)
+  candidates <- file.path(root, c("share/gdal", "apps/qgis/share/gdal", "apps/qgis-ltr/share/gdal"))
+  config <- file.path(bin_GDAL, "gdal-config")
+  if (file.exists(config)) {
+    result <- .cli_run(config, "--datadir")
+    if (result$status == 0L) candidates <- c(result$stdout, candidates)
   }
-  
-  bin_GDAL <- normalizePath(bin_GDAL, winslash = "/", mustWork = FALSE)
-  
-  if (!dir.exists(bin_GDAL)) {
-    stop("setenvGDAL(): bin directory does not exist: ", bin_GDAL, call. = FALSE)
-  }
-  
-  # ensure package env exists (keep your legacy behavior)
-  if (!exists("GiEnv", inherits = FALSE)) {
-    GiEnv <- new.env(parent = globalenv())
-  }
-  
-  # add to PATH (your legacy helper)
+  hit <- candidates[dir.exists(candidates)]
   add2Path(bin_GDAL)
-  
-  # --- determine GDAL_DATA robustly ---
-  gdal_data <- NA_character_
-  
-  if (!identical(sys, "Windows")) {
-    
-    # Prefer gdal-config --datadir (most correct on Unix)
-    gdal_config <- file.path(bin_GDAL, "gdal-config")
-    if (!file.exists(gdal_config)) gdal_config <- "gdal-config"
-    
-    out <- try(
-      system2(gdal_config, args = "--datadir", stdout = TRUE, stderr = TRUE),
-      silent = TRUE
-    )
-    
-    if (!inherits(out, "try-error") && length(out) > 0) {
-      cand <- trimws(out[1])
-      if (nzchar(cand) && dir.exists(cand)) gdal_data <- cand
-    }
-    
-  } else {
-    
-    # Windows heuristics (OSGeo4W/QGIS layouts)
-    # Typical OSGeo4W: <root>/share/gdal
-    # Typical QGIS:    <root>/share/gdal or <root>/apps/qgis*/share/gdal
-    root <- normalizePath(file.path(bin_GDAL, ".."), winslash = "/", mustWork = FALSE)
-    
-    cands <- c(
-      file.path(root, "share", "gdal"),
-      file.path(root, "apps", "qgis", "share", "gdal"),
-      file.path(root, "apps", "qgis-ltr", "share", "gdal")
-    )
-    
-    hit <- cands[dir.exists(cands)][1]
-    if (length(hit) && nzchar(hit)) gdal_data <- hit
-  }
-  
-  if (!is.na(gdal_data) && nzchar(gdal_data)) {
-    Sys.setenv(GDAL_DATA = gdal_data)
-  } else {
-    # do not hard-fail; but don’t set nonsense either
-    # leave GDAL_DATA untouched if we cannot resolve it
-  }
-  
+  if (length(hit)) Sys.setenv(GDAL_DATA = normalizePath(hit[1], winslash = "/", mustWork = TRUE))
   invisible(bin_GDAL)
 }
 
-
+.gdal_discovery_result <- function(executables) {
+  accepted <- if (identical(Sys.info()[["sysname"]], "Windows")) {
+    tolower(basename(executables)) == "gdalinfo.exe"
+  } else basename(executables) == "gdalinfo"
+  executables <- .cli_valid_executables(executables[accepted])
+  bins <- unique(dirname(executables))
+  types <- vapply(bins, function(path) {
+    lower <- tolower(path)
+    for (type in c("osgeo4w64", "osgeo4w", "qgis", "conda", "grass", "otb")) {
+      if (grepl(type, lower, fixed = TRUE)) return(type)
+    }
+    "system"
+  }, character(1))
+  table <- data.frame(binDir = bins, baseDir = dirname(bins), installation_type = unname(types), stringsAsFactors = FALSE)
+  tools <- lapply(bins, function(bin) {
+    paths <- list.files(bin, pattern = "^gdal", full.names = TRUE)
+    paths <- paths[!dir.exists(paths)]
+    python <- grepl("[.]py$", paths, ignore.case = TRUE)
+    list(bin = data.frame(gdal_bin = paths[!python], stringsAsFactors = FALSE),
+         py = data.frame(gdal_py = paths[python], stringsAsFactors = FALSE))
+  })
+  list(gdalInstallations = table, bin = lapply(tools, `[[`, "bin"), py = lapply(tools, `[[`, "py"))
+}
 
 #' Search recursively for valid GDAL installation(s) on Windows
 #'
-#' Finds `gdalinfo.exe` via `where /R`, derives `binDir` and `baseDir`,
+#' Finds `gdalinfo.exe` via `where.exe /R`, derives `binDir` and `baseDir`,
 #' classifies the installation type by path heuristics, and lists available
 #' GDAL CLI tools (`gdal*`) + python tools (`*.py`) in each `binDir`.
 #'
@@ -106,160 +73,9 @@ setenvGDAL <- function(bin_GDAL = NULL) {
 #' @keywords internal
 #' @export
 searchGDALW <- function(DL = "C:/", quiet = TRUE) {
-  
-  if (!identical(Sys.info()[["sysname"]], "Windows")) {
-    if (!quiet) message("searchGDALW(): Windows only.")
-    return(list(
-      gdalInstallations = data.frame(
-        binDir = character(0),
-        baseDir = character(0),
-        installation_type = character(0),
-        stringsAsFactors = FALSE
-      ),
-      bin = list(),
-      py  = list()
-    ))
-  }
-  
-  # keep your existing Windows path normalizer (must exist in your package)
-  DL <- .bf_wpath(DL)
-  
-  if (!quiet) {
-    cat("\nsearching for GDAL installations - this may take a while\n")
-    cat("For providing the path manually see ?searchGDALW \n")
-  }
-  
-  # Use wrapper if present; fall back to system2 otherwise
-  sys2 <- function(cmd, args, ...) {
-    if (exists(".link2gi_sys2", mode = "function")) {
-      return(.link2gi_sys2(cmd, args = args, ...))
-    }
-    system2(cmd, args = args, ...)
-  }
-  
-  raw <- try(
-    sys2(
-      "cmd.exe",
-      args   = c("/c", "where", "/R", DL, "gdalinfo.exe"),
-      stdout = TRUE,
-      stderr = TRUE
-    ),
-    silent = TRUE
-  )
-  
-  if (inherits(raw, "try-error") || length(raw) == 0) {
-    if (!quiet) message("::: NO GDAL installation found at: '", DL, "'")
-    return(list(
-      gdalInstallations = data.frame(
-        binDir = character(0),
-        baseDir = character(0),
-        installation_type = character(0),
-        stringsAsFactors = FALSE
-      ),
-      bin = list(),
-      py  = list()
-    ))
-  }
-  
-  raw <- trimws(raw)
-  raw <- raw[nzchar(raw)]
-  
-  # Filter common WHERE noise / localized messages
-  bad <- grepl("File not found", raw, fixed = TRUE) |
-    grepl("Datei nicht gefunden", raw, fixed = TRUE) |
-    grepl("INFORMATION:", raw, fixed = TRUE) |
-    grepl("FEHLER:", raw, fixed = TRUE) |
-    grepl("ERROR:", raw, fixed = TRUE)
-  raw <- raw[!bad]
-  
-  if (!length(raw)) {
-    if (!quiet) message("::: NO GDAL installation found at: '", DL, "'")
-    return(list(
-      gdalInstallations = data.frame(
-        binDir = character(0),
-        baseDir = character(0),
-        installation_type = character(0),
-        stringsAsFactors = FALSE
-      ),
-      bin = list(),
-      py  = list()
-    ))
-  }
-  
-  normp <- function(p) normalizePath(p, winslash = "/", mustWork = FALSE)
-  
-  classify_type <- function(p) {
-    lp <- tolower(p)
-    if (grepl("osgeo4w64", lp, fixed = TRUE)) return("osgeo4w64")
-    if (grepl("osgeo4w",   lp, fixed = TRUE)) return("osgeo4w")
-    if (grepl("qgis",      lp, fixed = TRUE)) return("qgis")
-    if (grepl("conda",     lp, fixed = TRUE) || grepl("miniconda", lp, fixed = TRUE)) return("conda")
-    if (grepl("grass",     lp, fixed = TRUE)) return("grass")
-    if (grepl("otb",       lp, fixed = TRUE)) return("otb")
-    if (grepl("gdal",      lp, fixed = TRUE)) return("gdal")
-    "system"
-  }
-  
-  # Build installation rows from gdalinfo.exe hits
-  rows <- lapply(raw, function(gdalinfo_exe) {
-    gdalinfo_exe <- normp(gdalinfo_exe)
-    binDir  <- normp(dirname(gdalinfo_exe))
-    baseDir <- normp(file.path(binDir, ".."))
-    
-    if (!dir.exists(binDir)) return(NULL)
-    
-    data.frame(
-      binDir = binDir,
-      baseDir = baseDir,
-      installation_type = classify_type(gdalinfo_exe),
-      stringsAsFactors = FALSE
-    )
-  })
-  
-  inst_df <- do.call(rbind, rows)
-  if (is.null(inst_df) || nrow(inst_df) == 0) {
-    if (!quiet) message("::: NO valid GDAL binDir detected.")
-    return(list(
-      gdalInstallations = data.frame(
-        binDir = character(0),
-        baseDir = character(0),
-        installation_type = character(0),
-        stringsAsFactors = FALSE
-      ),
-      bin = list(),
-      py  = list()
-    ))
-  }
-  
-  # de-duplicate by binDir
-  inst_df <- inst_df[!duplicated(inst_df$binDir), , drop = FALSE]
-  rownames(inst_df) <- seq_len(nrow(inst_df))
-  
-  # List tools alongside each binDir
-  gdal_bin <- vector("list", nrow(inst_df))
-  gdal_py  <- vector("list", nrow(inst_df))
-  
-  for (i in seq_len(nrow(inst_df))) {
-    bd <- inst_df$binDir[i]
-    g  <- Sys.glob(file.path(bd, "gdal*"))
-    g  <- normp(g)
-    
-    pys  <- g[grepl("\\.py$", g, ignore.case = TRUE)]
-    bins <- g[!grepl("\\.py$", g, ignore.case = TRUE)]
-    
-    gdal_bin[[i]] <- data.frame(gdal_bin = bins, stringsAsFactors = FALSE)
-    gdal_py[[i]]  <- data.frame(gdal_py  = pys,  stringsAsFactors = FALSE)
-  }
-  
-  list(
-    gdalInstallations = inst_df,
-    bin = gdal_bin,
-    py  = gdal_py
-  )
+  if (!identical(Sys.info()[["sysname"]], "Windows")) return(.gdal_discovery_result(character()))
+  .gdal_discovery_result(.cli_find_executables(DL, "gdalinfo.exe", quiet))
 }
-
-
-
 
 #' Search recursively for valid GDAL installation(s) on Linux/macOS
 #'
@@ -268,8 +84,8 @@ searchGDALW <- function(DL = "C:/", quiet = TRUE) {
 #' found alongside the detected `gdalinfo`.
 #'
 #' This implementation is portable: it does NOT use GNU-only `find` primaries
-#' such as `-readable`, and it uses `system2(..., args=...)` with proper token
-#' separation (no shell parsing assumptions).
+#' such as `-readable` or `-executable`. Process arguments are quoted, diagnostics
+#' are captured separately, and candidates are checked for existence and execution access.
 #'
 #' @param MP Character. Search root. `"default"` expands to `c("~","/opt","/usr/local","/usr")`.
 #'   You may also pass a single directory (e.g. `"/usr"`).
@@ -291,152 +107,10 @@ searchGDALW <- function(DL = "C:/", quiet = TRUE) {
 #' x$gdalInstallations
 #' }
 searchGDALX <- function(MP = "default", quiet = TRUE) {
-  
-  # ---- 1) mountpoints / roots ----
-  if (identical(MP, "default")) {
-    MP <- c("~", "/opt", "/usr/local", "/usr")
-  } else {
-    MP <- as.character(MP)
-  }
-  
-  MP <- path.expand(MP)
-  MP <- MP[file.exists(MP)]
-  
-  if (!length(MP)) {
-    if (!quiet) message("No valid search mount points.")
-    return(list(
-      gdalInstallations = data.frame(
-        binDir = character(0),
-        baseDir = character(0),
-        installation_type = character(0),
-        stringsAsFactors = FALSE
-      ),
-      bin = list(),
-      py  = list()
-    ))
-  }
-  
-  if (!quiet) {
-    cat("\nsearching for GDAL installations in:\n")
-    cat(paste0(" - ", MP, collapse = "\n"), "\n")
-  }
-  
-  # ---- helpers ----
-  normp <- function(p) normalizePath(p, mustWork = FALSE)
-  
-  # Prefer `gdalinfo` (no extension) on Unix-like systems.
-  # We search for executable files named gdalinfo (case-insensitive).
-  find_gdalinfo <- function(root) {
-    out <- suppressWarnings(try(system2(
-      "find",
-      args   = c(root, "-type", "f", "-executable", "-iname", "gdalinfo", "-print"),
-      stdout = TRUE,
-      stderr = TRUE
-    ), silent = TRUE))
-    
-    if (inherits(out, "try-error") || !length(out)) return(character(0))
-    
-    # Remove common noise; keep real paths only.
-    out <- out[nzchar(trimws(out))]
-    out <- out[!grepl("Permission denied", out, fixed = TRUE)]
-    unique(out)
-  }
-  
-  # Given a gdalinfo path, derive binDir/baseDir and classify type.
-  derive_install_row <- function(gdalinfo_path) {
-    gdalinfo_path <- normp(gdalinfo_path)
-    binDir <- normp(dirname(gdalinfo_path))
-    baseDir <- normp(file.path(binDir, ".."))
-    
-    # Rough classification (best-effort)
-    installation_type <- "system"
-    lp <- tolower(gdalinfo_path)
-    if (grepl("/osgeo4w", lp, fixed = TRUE)) installation_type <- "osgeo4w"
-    if (grepl("/qgis",    lp, fixed = TRUE)) installation_type <- "qgis"
-    if (grepl("/conda",   lp, fixed = TRUE) || grepl("/miniconda", lp, fixed = TRUE)) installation_type <- "conda"
-    if (grepl("/grass",   lp, fixed = TRUE)) installation_type <- "grass"
-    if (grepl("/otb",     lp, fixed = TRUE)) installation_type <- "otb"
-    
-    data.frame(
-      binDir = binDir,
-      baseDir = baseDir,
-      installation_type = installation_type,
-      stringsAsFactors = FALSE
-    )
-  }
-  
-  # List candidate tools in binDir
-  list_bin_and_py <- function(binDir) {
-    binDir <- normp(binDir)
-    
-    # "gdal*" excluding *.py
-    gdal_bins <- character(0)
-    gdal_pys  <- character(0)
-    
-    if (dir.exists(binDir)) {
-      # Use Sys.glob to mimic your legacy behaviour but safely
-      g <- Sys.glob(file.path(binDir, "gdal*"))
-      if (length(g)) {
-        g <- normp(g)
-        gdal_pys  <- g[grepl("\\.py$", g, ignore.case = TRUE)]
-        gdal_bins <- g[!grepl("\\.py$", g, ignore.case = TRUE)]
-      }
-    }
-    
-    list(
-      bin = data.frame(gdal_bin = gdal_bins, stringsAsFactors = FALSE),
-      py  = data.frame(gdal_py  = gdal_pys,  stringsAsFactors = FALSE)
-    )
-  }
-  
-  # ---- 2) collect gdalinfo hits ----
-  hits <- unique(unlist(lapply(MP, find_gdalinfo), use.names = FALSE))
-  
-  if (!length(hits)) {
-    if (!quiet) message("::: NO GDAL installation found in given locations.")
-    return(list(
-      gdalInstallations = data.frame(
-        binDir = character(0),
-        baseDir = character(0),
-        installation_type = character(0),
-        stringsAsFactors = FALSE
-      ),
-      bin = list(),
-      py  = list()
-    ))
-  }
-  
-  # ---- 3) build normalized installations table ----
-  inst_rows <- lapply(hits, derive_install_row)
-  inst_df <- do.call(rbind, inst_rows)
-  
-  # De-duplicate by binDir (multiple gdalinfo in same bin)
-  inst_df <- inst_df[!duplicated(inst_df$binDir), , drop = FALSE]
-  rownames(inst_df) <- seq_len(nrow(inst_df))
-  
-  # ---- 4) collect gdal bin/py lists per installation ----
-  gdal_bin <- vector("list", nrow(inst_df))
-  gdal_py  <- vector("list", nrow(inst_df))
-  
-  for (i in seq_len(nrow(inst_df))) {
-    x <- list_bin_and_py(inst_df$binDir[i])
-    gdal_bin[[i]] <- x$bin
-    gdal_py[[i]]  <- x$py
-  }
-  
-  out <- list(
-    gdalInstallations = inst_df,
-    bin = gdal_bin,
-    py  = gdal_py
-  )
-  
-  if (!quiet) {
-    message("::: Found ", nrow(inst_df), " GDAL installation(s).")
-  }
-  
-  out
+  if (identical(MP, "default") || is.null(MP)) MP <- c("~", "/opt", "/usr/local", "/usr")
+  if (identical(Sys.info()[["sysname"]], "Windows")) return(.gdal_discovery_result(character()))
+  .gdal_discovery_result(.cli_find_executables(MP, "gdalinfo", quiet))
 }
-
 
 #' Find GDAL installation(s)
 #'
@@ -495,28 +169,9 @@ findGDAL <- function(searchLocation = "default", quiet = TRUE) {
 
 
 getrowGDALVer <- function(paths) {
-  # tmp<-c()
-  scmd <- ifelse(Sys.info()["sysname"] == "Windows", "gdalinfo.exe", "gdalinfo")
-  sep <- ifelse(Sys.info()["sysname"] == "Windows", "\\", "/")
-  highestVer <- "1.2.0"
-  options(show.error.messages = FALSE)
-  options(warn = -1)
-  for (i in 1:nrow(paths)) {
-    ret <- try(system(paste0(paste0(shQuote(paths$binDir[i]), sep, scmd), " --version"), intern = TRUE))
-    if (substr(ret, 1, 4) == "GDAL" && length(ret) > 0) {
-      tmp <- strsplit(x = ret, split = "GDAL ")[[1]][2]
-      tmp2 <- strsplit(x = tmp, split = ", released ")[[1]][1]
-      if (numeric_version(tmp2) > numeric_version(highestVer)) {
-        highestVer <- tmp2
-        pathI <- i
-      }
-    }
-  }
-  options(show.error.messages = TRUE)
-  options(warn = 0)
-  return(pathI)
+  exe <- file.path(paths$binDir, if (identical(Sys.info()[["sysname"]], "Windows")) "gdalinfo.exe" else "gdalinfo")
+  valid <- which(file.exists(exe) & !dir.exists(exe) & (identical(.Platform$OS.type, "windows") | file.access(exe, 1L) == 0L))
+  if (!length(valid)) stop("No valid GDAL installation found.", call. = FALSE)
+  versions <- vapply(exe[valid], .cli_version, character(1), label = "GDAL")
+  unname(valid[.cli_select_row(paths$binDir[valid], versions, label = "GDAL")])
 }
-# getGDALVer<- function (paths){ sep = ifelse(Sys.info()['sysname']=='Windows', '\\', '/') scmd =
-# ifelse(Sys.info()['sysname']=='Windows', 'gdalinfo.exe', 'gdalinfo') tmp<- strsplit(x =
-# system(paste0(paste0(shQuote(paths$binDir[i]),sep,scmd),' --version'),intern = TRUE),split = 'GDAL ')[[1]][2]
-# gdalVersion<- strsplit(x = tmp,split = ', released ')[[1]][1] return (gdalVersion) }

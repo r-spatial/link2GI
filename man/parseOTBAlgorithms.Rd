@@ -13,8 +13,9 @@ parseOTBAlgorithms(gili = NULL)
 Character vector of application names.
 }
 \description{
-Linux/macOS: lists \verb{otbapp_*.\\\{so,dylib,dll\\\}} under OTB_APPLICATION_PATH derived
-from OTB root.
+Lists OTB plugin libraries under the installation's application directories
+on all platforms. On Windows, falls back to application wrappers in the bin
+directory when no plugin libraries are found.
 }
 \examples{
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.

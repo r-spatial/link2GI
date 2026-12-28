@@ -14,102 +14,28 @@
 #' @keywords internal
 #' @export
 searchSAGAX <- function(MP = "default", quiet = TRUE) {
-  
-  .msg <- function(...) if (!isTRUE(quiet)) message(...)
-  
-  if (identical(Sys.info()[["sysname"]], "Windows")) {
-    .msg("searchSAGAX(): Windows detected; use searchSAGAW().")
-    return(FALSE)
-  }
-  
-  if (identical(MP, "default") || is.null(MP)) {
-    MP <- c("~", "/opt", "/usr/local", "/usr")
-  } else {
-    MP <- as.character(MP)
-  }
-  
-  MP <- path.expand(MP)
-  MP <- MP[.link2gi_dir_exists(MP)]
-  if (!length(MP)) {
-    .msg("searchSAGAX(): no valid mountpoints.")
-    return(FALSE)
-  }
-  
-  find_saga_cmd <- function(root) {
-    out <- suppressWarnings(try(
-      .link2gi_sys2(
-        "find",
-        args   = c(root, "-type", "f", "-name", "saga_cmd", "-perm", "-111", "-print"),
-        stdout = TRUE,
-        stderr = TRUE
-      ),
-      silent = TRUE
-    ))
-    if (inherits(out, "try-error") || !length(out)) return(character(0))
-    out <- trimws(out)
-    out <- out[nzchar(out)]
-    out <- out[!grepl("Permission denied", out, fixed = TRUE)]
-    unique(out)
-  }
-  
-  hits <- unique(unlist(lapply(MP, find_saga_cmd), use.names = FALSE))
-  
-  if (!length(hits)) {
-    .msg("searchSAGAX(): no saga_cmd found.")
-    return(FALSE)
-  }
-  
-  classify_type <- function(p) {
-    lp <- tolower(p)
-    if (grepl("/osgeo4w", lp, fixed = TRUE)) return("osgeo4w")
-    if (grepl("/qgis",    lp, fixed = TRUE)) return("qgis")
-    if (grepl("/conda",   lp, fixed = TRUE) || grepl("/miniconda", lp, fixed = TRUE)) return("conda")
-    if (grepl("/otb",     lp, fixed = TRUE)) return("otb")
-    "system"
-  }
-  
-  get_version <- function(exe) {
-    vout <- suppressWarnings(try(
-      .link2gi_sys2(exe, args = "--version", stdout = TRUE, stderr = TRUE),
-      silent = TRUE
-    ))
-    if (inherits(vout, "try-error") || !length(vout)) return(NA_character_)
-    # typically: "SAGA Version: x.y.z"
-    m <- regmatches(vout[1], regexpr("[0-9]+(\\.[0-9]+)+", vout[1]))
-    if (length(m) > 0) m else NA_character_
-  }
-  
-  rows <- lapply(hits, function(exe) {
-    
-    exe <- normalizePath(exe, winslash = "/", mustWork = FALSE)
-    binDir <- normalizePath(dirname(exe), winslash = "/", mustWork = FALSE)
-    
-    moduleDir <- NA_character_
-    if (.link2gi_dir_exists(file.path(binDir, "tools"))) {
-      moduleDir <- normalizePath(file.path(binDir, "tools"), winslash = "/", mustWork = FALSE)
-    } else if (.link2gi_dir_exists(file.path(binDir, "modules"))) {
-      moduleDir <- normalizePath(file.path(binDir, "modules"), winslash = "/", mustWork = FALSE)
-    }
-    
-    data.frame(
-      binDir = binDir,
-      moduleDir = moduleDir,
-      version = get_version(exe),
-      installation_type = classify_type(exe),
-      stringsAsFactors = FALSE
-    )
-  })
-  
-  df <- do.call(rbind, rows)
-  
-  # de-duplicate by binDir
-  df <- df[!duplicated(df$binDir), , drop = FALSE]
-  rownames(df) <- NULL
-  
-  if (!nrow(df)) return(FALSE)
-  df
+  if (identical(Sys.info()[["sysname"]], "Windows")) return(FALSE)
+  if (identical(MP, "default") || is.null(MP)) MP <- c("~", "/opt", "/usr/local", "/usr")
+  hits <- .cli_find_executables(MP, "saga_cmd", quiet)
+  .saga_discovery_result(hits)
 }
 
+.saga_discovery_result <- function(hits) {
+  if (!length(hits)) return(FALSE)
+  bins <- unique(dirname(hits))
+  module <- vapply(bins, function(bin) {
+    candidates <- file.path(bin, c("tools", "modules"))
+    hit <- candidates[dir.exists(candidates)]
+    if (length(hit)) hit[1] else NA_character_
+  }, character(1))
+  types <- vapply(bins, function(bin) {
+    for (type in c("osgeo4w", "qgis", "conda", "otb")) if (grepl(type, tolower(bin), fixed = TRUE)) return(type)
+    "system"
+  }, character(1))
+  data.frame(binDir = bins, moduleDir = unname(module),
+             version = vapply(hits[match(bins, dirname(hits))], .cli_version, character(1), label = "SAGA"),
+             installation_type = unname(types), stringsAsFactors = FALSE)
+}
 
 #' Search for valid SAGA GIS installations on Windows
 #'
@@ -122,85 +48,9 @@ searchSAGAX <- function(MP = "default", quiet = TRUE) {
 #' @keywords internal
 #' @export
 searchSAGAW <- function(DL = "C:/", quiet = TRUE) {
-  
-  # ---- OS guard first (prevents .bf_wpath() on non-Windows) ----
-  if (!identical(Sys.info()[["sysname"]], "Windows")) {
-    if (!quiet) message("searchSAGAW(): non-Windows detected.")
-    return(FALSE)
-  }
-  
-  DL <- .bf_wpath(DL)
-  
-  if (!quiet) {
-    cat("\nsearching for SAGA GIS installations - this may take a while\n")
-    cat("For providing the path manually see ?searchSAGAW \n")
-  }
-  
-  raw <- suppressWarnings(try(
-    .link2gi_sys2(
-      "cmd.exe",
-      args   = c("/c", "where", "/R", DL, "saga_cmd.exe"),
-      stdout = TRUE,
-      stderr = TRUE
-    ),
-    silent = TRUE
-  ))
-  
-  if (inherits(raw, "try-error") || !length(raw)) return(FALSE)
-  
-  raw <- trimws(raw)
-  raw <- raw[nzchar(raw)]
-  
-  not_found <- any(
-    grepl("File not found", raw, fixed = TRUE) |
-      grepl("Datei nicht gefunden", raw, fixed = TRUE) |
-      grepl("INFORMATION:", raw, fixed = TRUE) |
-      grepl("FEHLER:", raw, fixed = TRUE) |
-      grepl("ERROR:", raw, fixed = TRUE)
-  )
-  if (isTRUE(not_found) || !length(raw)) return(FALSE)
-  
-  classify_type <- function(p) {
-    lp <- tolower(p)
-    if (grepl("osgeo4w64", lp, fixed = TRUE) || grepl("osgeo4w", lp, fixed = TRUE)) return("osgeo4w")
-    if (grepl("qgis",     lp, fixed = TRUE)) return("qgis")
-    if (grepl("conda",    lp, fixed = TRUE) || grepl("miniconda", lp, fixed = TRUE)) return("conda")
-    "standalone"
-  }
-  
-  rows <- lapply(raw, function(exe) {
-    
-    # shortPathName is in base, not utils
-    exe <- utils::shortPathName(exe)
-    exe <- normalizePath(exe, winslash = "/", mustWork = FALSE)
-    
-    binDir <- normalizePath(dirname(exe), winslash = "/", mustWork = FALSE)
-    
-    moduleDir <- NA_character_
-    if (.link2gi_dir_exists(file.path(binDir, "tools"))) {
-      moduleDir <- normalizePath(file.path(binDir, "tools"), winslash = "/", mustWork = FALSE)
-    } else if (.link2gi_dir_exists(file.path(binDir, "modules"))) {
-      moduleDir <- normalizePath(file.path(binDir, "modules"), winslash = "/", mustWork = FALSE)
-    }
-    
-    data.frame(
-      binDir = binDir,
-      moduleDir = moduleDir,
-      installation_type = classify_type(exe),
-      stringsAsFactors = FALSE
-    )
-  })
-  
-  df <- do.call(rbind, rows)
-  df <- df[!duplicated(df$binDir), , drop = FALSE]
-  rownames(df) <- NULL
-  
-  if (!nrow(df)) return(FALSE)
-  df
+  if (!identical(Sys.info()[["sysname"]], "Windows")) return(FALSE)
+  .saga_discovery_result(.cli_find_executables(DL, "saga_cmd.exe", quiet))
 }
-
-
-
 
 #' Find SAGA GIS installation(s)
 #'
@@ -253,32 +103,8 @@ findSAGA <- function(searchLocation = "default",
 }
 
 
-# split_path <- function(x) if (dirname(x)==x) x else c(basename(x),split_path(dirname(x)))
-split_path <- function(path) {
-  if (dirname(path) %in% c(".", path))
-    return(basename(path))
-  return(c(basename(path), split_path(dirname(path))))
-}
-# getrowSagaVer<- function (paths){ #tmp<-c() scmd = ifelse(Sys.info()['sysname']=='Windows', 'saga_cmd.exe',
-# 'saga_cmd') sep = ifelse(Sys.info()['sysname']=='Windows', '/', '/') highestVer<-'2.0.8' batfileFN= '' for (i in
-# 1:nrow(paths)){ sp = strsplit(paths[i,1],'apps')[[1]][1] batfileFN= paste0(sp,'OSGeo4W.bat') test =
-# system(paste0('cmd.exe /c ; ',paste0(batfileFN, ' ; ' ,gsub('\\\\','/',paths$binDir[i]),sep,scmd),' --version'))
-# if(!identical(nchar(test), integer(0))){ tmp<- try(strsplit(x = system(paste0(paste0(batfileFN, ' ;
-# ',paths$binDir[i],sep,scmd),' --version'),intern = TRUE),split = 'SAGA Version: ')[[1]][2],silent = TRUE) if
-# (!inherits(tmp ,'try-error')) {highestVer <- max(tmp,highestVer) pathI <- i}} } return (pathI) }
 getSagaVer <- function(paths) {
-  sep <- ifelse(Sys.info()["sysname"] == "Windows", "\\", "/")
-  scmd <- ifelse(Sys.info()["sysname"] == "Windows", "saga_cmd.exe", "saga_cmd")
-  if (grepl(paths, pattern = "OSGeo")) {
-    batfileFN <- "C:\\OSGeo4W\\OSGeo4W.bat"
-    sagaVersion <- strsplit(x = system(paste0(paste0(batfileFN, " ; ", paths, sep, scmd), " --version"), intern = TRUE),
-                            split = "SAGA Version: ")[[1]][2]
-  } else {
-    batfileFN <- ""
-    sagaVersion <- strsplit(x = system(paste0(paste0(batfileFN, " ; ", paths, sep, scmd), " --version"), intern = TRUE),
-                            split = "SAGA Version: ")[[1]][2]
-  }
-  # sagaVersion<- strsplit(x = system(paste0paths,sep,scmd),' --version'),intern = TRUE),split = 'SAGA Version:
-  # ')[[1]][2]
-  return(sagaVersion)
+  executable <- file.path(paths, if (identical(Sys.info()[["sysname"]], "Windows")) "saga_cmd.exe" else "saga_cmd")
+  if (!length(.cli_valid_executables(executable))) return(NA_character_)
+  .cli_version(executable, "SAGA")
 }

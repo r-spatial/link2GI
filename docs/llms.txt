@@ -133,19 +133,26 @@ In RStudio, a new project can be created via
 ***File → New Project → New Directory → Create Project Structure
 (link2GI)***.
 
-![Animated demonstration of the link2GI GUI workflow (select API,
-configure paths,
-run).](https://raw.githubusercontent.com/r-spatial/link2GI/master/figures/usegui.gif)
-
-Animated demonstration of the link2GI GUI workflow (select API,
-configure paths, run).
-
 The `base` project preset needs only link2GI, yaml and rprojroot. Git,
 renv and opening RStudio are opt-in. The optional renv and rstudioapi
 packages are checked when requested. Preset library references are
 expanded before loading, and additional package names are preserved. See
 the [executable project
 lifecycle](https://r-spatial.github.io/link2GI/articles/link2GI5.html).
+
+For live GRASS regression tests, install `rgrass` and set
+`LINK2GI_TEST_GRASS=true`. Set `LINK2GI_RUN_GRASS_EXAMPLES=true` to
+execute the small local vector round trip in the function help and GRASS
+article. GRASS raster files are read before their EPSG code is inferred;
+an explicit EPSG value has priority. Import and export preserve the same
+GRASS vector map name.
+
+Explicit `linkGDAL(bin_GDAL=...)` paths take precedence over discovery.
+GDAL and SAGA candidates are validated before selection, and their
+numeric versions control automatic selection. Invalid selections leave
+the environment unchanged. Project helper errors stop startup and
+identify the failing script; canonical `src`, `functions`, and `configs`
+aliases remain stable with additional folders.
 
 # Package index
 
@@ -168,12 +175,14 @@ lifecycle](https://r-spatial.github.io/link2GI/articles/link2GI5.html).
 - [`gdal_skeleton()`](https://r-spatial.github.io/link2GI/reference/gdal_skeleton.md)
   : Build a minimal CLI skeleton from "–help"
 - [`gvec2sf()`](https://r-spatial.github.io/link2GI/reference/gvec2sf.md)
-  : Converts from an existing \`GRASS\` environment an arbitrary vector
-  dataset into a sf object
+  : Export a GRASS vector map as an sf object
 - [`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
   : Create a project scaffold
+- [`link2GI-package`](https://r-spatial.github.io/link2GI/reference/link2GI.md)
+  [`link2GI`](https://r-spatial.github.io/link2GI/reference/link2GI.md)
+  : Bridges from R to external GIS command-line tools
 - [`linkGDAL()`](https://r-spatial.github.io/link2GI/reference/linkGDAL.md)
-  : Locate and set up 'GDAL' API bindings
+  : Locate and set up GDAL command-line bindings
 - [`linkGRASS()`](https://r-spatial.github.io/link2GI/reference/linkGRASS.md)
   : Locate and set up GRASS GIS API bindings
 - [`linkOTB()`](https://r-spatial.github.io/link2GI/reference/linkOTB.md)
@@ -209,8 +218,7 @@ lifecycle](https://r-spatial.github.io/link2GI/articles/link2GI5.html).
 - [`setup_default()`](https://r-spatial.github.io/link2GI/reference/setup_default.md)
   : Inspect project presets and resolve library lists
 - [`sf2gvec()`](https://r-spatial.github.io/link2GI/reference/sf2gvec.md)
-  : Write sf object directly to \`GRASS\` vector utilising an existing
-  or creating a new GRASS environment
+  : Import a vector object into GRASS
 
 # Articles
 

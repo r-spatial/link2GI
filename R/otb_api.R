@@ -20,7 +20,8 @@
 #' The common command representation is a list where:
 #' - `cmd[[1]]` is the application name (character scalar), e.g. `"DimensionalityReduction"`.
 #' - subsequent named entries represent CLI parameters **without** a leading dash,
-#'   e.g. `cmd[["in"]]`, `cmd[["out"]]`, `cmd[["method"]]`.
+#'   e.g. `cmd[["in"]]`, `cmd[["out"]]`, `cmd[["method"]]`. Keys may start
+#'   with a digit, as in `cmd[["2wgs84"]]` for HomologousPointsExtraction.
 #' - values are character scalars, `NA_character_` (placeholder), or for pixel-typed
 #'   output parameters a character vector `c(path, pixel_type)`.
 #' - templates carry their parameter spec and automatic defaults in attributes;

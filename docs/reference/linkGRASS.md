@@ -34,7 +34,10 @@ linkGRASS(
 - epsg:
 
   Integer EPSG code used to define the GRASS projection. If \`NULL\`,
-  the EPSG code is inferred from \`x\` when possible.
+  raster files are read before inferring the EPSG code from \`x\`. An
+  explicit value takes precedence. Missing CRS information defaults to
+  EPSG 4326; a known CRS without an EPSG identifier requires an explicit
+  value.
 
 - default_GRASS:
 
@@ -104,8 +107,8 @@ by explicitly calling \`g.proj\` before region initialization.
 
 ## See also
 
-[`initGRASS`](https://osgeo.github.io/rgrass/reference/initGRASS.html),
-[`execGRASS`](https://osgeo.github.io/rgrass/reference/execGRASS.html)
+[`initGRASS`](https://rdrr.io/pkg/rgrass/man/initGRASS.html),
+[`execGRASS`](https://rdrr.io/pkg/rgrass/man/execGRASS.html)
 
 ## Author
 

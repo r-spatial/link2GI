@@ -54,6 +54,7 @@ if (requireNamespace("rprojroot", quietly = TRUE)) {
     root <- tempfile("link2gi base project ")
     dirs <- link2GI::initProj(
       root_folder = root, standard_setup = "base", appendlibs = character(),
+      folders = c("extra/configs", "extra/functions"),
       init_git = FALSE, init_renv = FALSE, openproject = FALSE
     )
     # Opening the generated .Rproj in RStudio normally sets this directory.
@@ -66,6 +67,8 @@ if (requireNamespace("rprojroot", quietly = TRUE)) {
   })
   print(names(project_example$dirs))
 }
-#>  [1] "data"      "docs"      "tmp"       "source"    "results"   "clean"
-#>  [7] "run"       "figures"   "src"       "functions" "configs"
+#>  [1] "data"            "docs"            "tmp"             "source"
+#>  [5] "results"         "clean"           "run"             "figures"
+#>  [9] "extra_configs"   "extra_functions" "src"             "functions"
+#> [13] "configs"
 ```

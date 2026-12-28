@@ -24,7 +24,7 @@ makGlobalVar(name, value)
 if (FALSE) { # \dontrun{
 
 # creates the global var \code{pathToData} with the value \code{~/home/data}
-makGlobalVar('pathToData','~/home/data') 
+makGlobalVar('pathToData','~/home/data')
 
 } # }
 ```

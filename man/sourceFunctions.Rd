@@ -4,14 +4,18 @@
 \alias{sourceFunctions}
 \title{Source functions from standard or given directory}
 \usage{
-sourceFunctions(fcts_folder, setup_script)
+sourceFunctions(fcts_folder, setup_script, envir = parent.frame())
 }
 \arguments{
 \item{fcts_folder}{path of the folder holding the functions. All files in
 this folder will be sourced at project start.}
+
+\item{setup_script}{Exact bootstrap basename excluded from sourcing.}
+
+\item{envir}{Environment receiving the sourced helper definitions.}
 }
 \value{
-Information if sourcing was successfull based on try function.
+Invisibly, the sourced file paths. Errors identify the failing file.
 }
 \description{
 Source functions into the R environment located in a specified

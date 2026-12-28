@@ -116,12 +116,7 @@ sudo apt install qgis grass saga gdal-bin python3-qgis
 ```
 
 Choose an OTB distribution with the applications and version needed by
-your workflow. Here is a **clean, future-proof replacement text** you
-can drop into the vignette.
-
-------------------------------------------------------------------------
-
-### Orfeo Toolbox (Linux)
+your workflow. \## Orfeo Toolbox (Linux)
 
 Distribution packages of **Orfeo Toolbox (OTB)** are **often outdated**
 and may lag several major releases behind the official project. For

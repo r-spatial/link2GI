@@ -1,25 +1,10 @@
-# R/otb_parse_legacy.R
-#
-# Public (LEGACY names, kept for API stability):
-# - parseOTBAlgorithms()
-# - parseOTBFunction()
-#
-# NEW workflow (C) underneath:
-# Linux/macOS: lists plugin libs \verb{otbapp_*.so}, \verb{otbapp_*.dylib}, \verb{otbapp_*.dll}
-# Windows: lists wrappers \verb{otbcli_<Algo>.ps1}, \verb{otbcli_<Algo>.bat}, \verb{otbcli_<Algo>.exe}#
-# Policy:
-# - keep return shapes compatible with old link2GI usage where feasible
-# - do NOT do env mutation
-# - do NOT shell out to "otbcli -print_applications"
-
-# ------------------------ exported: parseOTBAlgorithms ------------------------
+# Compatibility API built on the shared OTB parser and discovery helpers.
 
 #' Retrieve available OTB applications
 #'
-#' Linux/macOS: lists `otbapp_*.\{so,dylib,dll\}` under OTB_APPLICATION_PATH derived
-#' from OTB root.
-#'
-# Windows: lists wrappers `otbcli_<Algo>.\{ps1,bat,exe\}` in `gili$pathOTB` (binDir).
+#' Lists OTB plugin libraries under the installation's application directories
+#' on all platforms. On Windows, falls back to application wrappers in the bin
+#' directory when no plugin libraries are found.
 #'
 #' @param gili Optional list returned by [linkOTB()]. If `NULL`, [linkOTB()] is called.
 #' @return Character vector of application names.
@@ -57,7 +42,7 @@ parseOTBAlgorithms <- function(gili = NULL) {
 #' - named entries: parameter defaults (if any) and "mandatory" markers
 #' - `$help`: per-parameter help text (if available)
 #'
-#' Under the hood this uses the NEW Self-describing API:
+#' Uses the shared introspection API:
 #' [otb_capabilities()] and [otb_args_spec()].
 #'
 #' @param algo Character. OTB application name (see [parseOTBAlgorithms()]).
@@ -82,19 +67,3 @@ parseOTBFunction <- function(algo = NULL, gili = NULL) {
   ocmd$help <- caps$param_help
   ocmd
 }
-
-# ------------------------------------------------------------------
-# FOOTER — Migration / Workflow Information
-# ------------------------------------------------------------------
-# File:     R/otb_parse_legacy.R
-# Workflow: C (new consolidated OTB workflow)
-#
-# Role:
-#   - parseOTBAlgorithms(): legacy export; enumerates apps without executing OTB:
-#       * Windows: wrapper enumeration (otbcli_<Algo>.*)
-#       * Linux/macOS: plugin enumeration (otbapp_*.so|dylib|dll) via .otb_env_linux()
-#   - parseOTBFunction(): legacy export; rebuilds old list shape from:
-#       * otb_capabilities() + otb_args_spec() (new introspection core)
-#   - No env mutation; no reliance on otbcli -print_applications.
-#
-# ------------------------------------------------------------------

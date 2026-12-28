@@ -1,7 +1,7 @@
-# Converts from an existing \`GRASS\` environment an arbitrary vector dataset into a sf object
+# Export a GRASS vector map as an sf object
 
-Converts from an existing \`GRASS\` environment an arbitrary vector
-dataset into a sf object
+Uses the same map-name normalization as sf2gvec(). Export failures are
+propagated with their diagnostics.
 
 ## Usage
 
@@ -13,60 +13,53 @@ gvec2sf(x, obj_name, gisdbase, location, gisdbase_exist = TRUE)
 
 - x:
 
-  sf object corresponding to the settings of the corresponding GRASS
-  container
+  Spatial reference object used when a new location must be created.
 
 - obj_name:
 
-  name of GRASS layer
+  GRASS map name, using the same value as for sf2gvec().
 
 - gisdbase:
 
-  GRASS gisDbase folder
+  GRASS database directory; NULL uses the temporary directory.
 
 - location:
 
-  GRASS location name containing `obj_name`
+  GRASS location name.
 
 - gisdbase_exist:
 
-  logical switch if the GRASS gisdbase folder exist default is TRUE
+  Link an existing location when TRUE.
 
-## Note
+## Value
 
-have a look at the sf capabilities to read direct from sqlite
-
-## Author
-
-Chris Reudenbach
+An sf object containing the exported vector data.
 
 ## Examples
 
 ``` r
-run = FALSE
-if (run) {
-## example 
-require(sf)
-require(sp)
-require(link2GI)
-data(meuse)
-meuse_sf = st_as_sf(meuse, 
-                    coords = c('x', 'y'), 
-                    crs = 28992, 
-                    agr = 'constant')
-
-
-# write data to GRASS and create gisdbase
-sf2gvec(x = meuse_sf,
-        obj_name = 'meuse_R-G',
-        gisdbase = '~/temp3/',
-        location = 'project1')
-
-# read from existing GRASS          
-gvec2sf(x = meuse_sf,
-        obj_name = 'meuse_r_g',
-        gisdbase = '~/temp3',       
-        location = 'project1')
-
+# Set LINK2GI_RUN_GRASS_EXAMPLES=true to run against an installed GRASS/rgrass.
+vector_points <- sf::st_sf(
+  value = c(1, 2),
+  geometry = sf::st_sfc(sf::st_point(c(4000000, 3000000)),
+                        sf::st_point(c(4000100, 3000100)), crs = 3035)
+)
+vector_map <- "Zensus_Bevoelkerung_100m"
+vector_result <- NULL
+if (identical(Sys.getenv("LINK2GI_RUN_GRASS_EXAMPLES"), "true") &&
+    requireNamespace("rgrass", quietly = TRUE)) {
+  grass_workdir <- tempfile("grass vector ")
+  dir.create(grass_workdir)
+  imported_map <- link2GI::sf2gvec(
+    vector_points, obj_name = vector_map, gisdbase = grass_workdir,
+    location = "vector_example"
+  )
+  stopifnot(identical(imported_map, vector_map))
+  vector_result <- link2GI::gvec2sf(
+    vector_points, obj_name = vector_map, gisdbase = grass_workdir,
+    location = "vector_example", gisdbase_exist = TRUE
+  )
+  stopifnot(inherits(vector_result, "sf"), nrow(vector_result) == nrow(vector_points))
 }
+#> Projection information updated
 ```

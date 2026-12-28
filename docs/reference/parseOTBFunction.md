@@ -35,7 +35,7 @@ List (legacy format).
 
 ## Details
 
-Under the hood this uses the NEW Self-describing API:
+Uses the shared introspection API:
 [`otb_capabilities()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
 and
 [`otb_args_spec()`](https://r-spatial.github.io/link2GI/reference/otb_api.md).

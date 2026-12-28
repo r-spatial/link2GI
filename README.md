@@ -115,9 +115,20 @@ For details, see the article [Reproducible Projects](https://r-spatial.github.io
 In RStudio, a new project can be created via  
 ***File → New Project → New Directory → Create Project Structure (link2GI)***.
 
-![Animated demonstration of the link2GI GUI workflow (select API, configure paths, run).](https://raw.githubusercontent.com/r-spatial/link2GI/master/figures/usegui.gif)
 
 The `base` project preset needs only link2GI, yaml and rprojroot. Git, renv and
 opening RStudio are opt-in. The optional renv and rstudioapi packages are checked
 when requested. Preset library references are expanded before loading, and
 additional package names are preserved. See the [executable project lifecycle](https://r-spatial.github.io/link2GI/articles/link2GI5.html).
+
+For live GRASS regression tests, install `rgrass` and set
+`LINK2GI_TEST_GRASS=true`. Set `LINK2GI_RUN_GRASS_EXAMPLES=true` to execute the
+small local vector round trip in the function help and GRASS article. GRASS
+raster files are read before their EPSG code is inferred; an explicit EPSG value
+has priority. Import and export preserve the same GRASS vector map name.
+
+Explicit `linkGDAL(bin_GDAL=...)` paths take precedence over discovery. GDAL and
+SAGA candidates are validated before selection, and their numeric versions
+control automatic selection. Invalid selections leave the environment unchanged.
+Project helper errors stop startup and identify the failing script; canonical
+`src`, `functions`, and `configs` aliases remain stable with additional folders.

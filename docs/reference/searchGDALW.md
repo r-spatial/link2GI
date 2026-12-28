@@ -1,6 +1,6 @@
 # Search recursively for valid GDAL installation(s) on Windows
 
-Finds \`gdalinfo.exe\` via \`where /R\`, derives \`binDir\` and
+Finds \`gdalinfo.exe\` via \`where.exe /R\`, derives \`binDir\` and
 \`baseDir\`, classifies the installation type by path heuristics, and
 lists available GDAL CLI tools (\`gdal\*\`) + python tools (\`\*.py\`)
 in each \`binDir\`.

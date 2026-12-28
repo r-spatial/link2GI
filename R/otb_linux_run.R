@@ -1,19 +1,25 @@
-# OTB help queries may return a nonzero status with valid help text.
-.otb_run_launcher_linux <- function(gili, args, env = NULL,
-                                    stdout = FALSE, stderr = FALSE) {
-  launcher <- gili$launcher
-  if (is.null(launcher) || length(launcher) != 1L || is.na(launcher) || !file.exists(launcher)) {
-    stop("OTB launcher not found (gili$launcher).", call. = FALSE)
+# Unix child-process environment and shared OTB help queries.
+.otb_env_linux <- function(otb_root, platform = .otb_platform()) {
+  root <- normalizePath(otb_root, mustWork = TRUE)
+  apps <- .otb_application_dirs(root)
+  if (!length(apps)) stop("No OTB applications dir found under: ", root)
+  lib_paths <- unique(dirname(dirname(apps)))
+  join <- function(x) paste(unique(x[!is.na(x) & nzchar(x)]), collapse = ":")
+  env <- c(
+    OTB_INSTALL_DIR = root, CMAKE_PREFIX_PATH = root,
+    OTB_APPLICATION_PATH = join(apps), GDAL_DRIVER_PATH = "disable", LC_NUMERIC = "C",
+    PATH = join(c(file.path(root, "bin"), Sys.getenv("PATH"))),
+    PYTHONPATH = join(c(file.path(root, "lib", "otb", "python"), Sys.getenv("PYTHONPATH")))
+  )
+  if (dir.exists(file.path(root, "share", "gdal"))) env[["GDAL_DATA"]] <- file.path(root, "share", "gdal")
+  if (dir.exists(file.path(root, "share", "proj"))) {
+    env[["PROJ_LIB"]] <- env[["PROJ_DATA"]] <- file.path(root, "share", "proj")
   }
-  result <- .cli_run(launcher, args = args, env = env,
-                     echo_output = !isTRUE(stdout) && !isTRUE(stderr))
-  if (isTRUE(stdout) || isTRUE(stderr)) {
-    text <- c(if (isTRUE(stdout)) result$stdout, if (isTRUE(stderr)) result$stderr)
-    if (result$status != 0L) attr(text, "status") <- result$status
-    return(text)
-  }
-  .cli_stop_status(result, "OTB")
-  invisible(result$status)
+  if (identical(platform, "Darwin")) {
+    env[["DYLD_LIBRARY_PATH"]] <- join(c(lib_paths, Sys.getenv("DYLD_LIBRARY_PATH")))
+    env[["DYLD_FALLBACK_LIBRARY_PATH"]] <- join(c(lib_paths, Sys.getenv("DYLD_FALLBACK_LIBRARY_PATH")))
+  } else env[["LD_LIBRARY_PATH"]] <- join(c(lib_paths, Sys.getenv("LD_LIBRARY_PATH")))
+  env
 }
 
 .otb_help_text <- function(gili, algo, param = NULL) {

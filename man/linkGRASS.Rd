@@ -26,7 +26,9 @@ Supported classes are `terra::SpatRaster`, `sf`, `sp`, `stars`,
 or a file path to a raster dataset.}
 
 \item{epsg}{Integer EPSG code used to define the GRASS projection.
-If `NULL`, the EPSG code is inferred from `x` when possible.}
+If `NULL`, raster files are read before inferring the EPSG code from `x`.
+An explicit value takes precedence. Missing CRS information defaults to
+EPSG 4326; a known CRS without an EPSG identifier requires an explicit value.}
 
 \item{default_GRASS}{Optional character vector defining a GRASS installation
 (e.g. `c("/usr/lib/grass83", "8.3.2", "grass")`).}

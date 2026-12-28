@@ -80,3 +80,10 @@ below data, docs and temporary directories.
 For a custom YAML preset, provide its name with `standard_setup` and its file
 with `ymlFN`. A configuration may contain a named preset or a single settings
 list. Keep data and code paths relative to the project root.
+
+Additional folders may share basenames with `src/functions` or `src/configs`;
+the bootstrap aliases remain stable. Only R helper files are sourced into the
+calling environment. A helper error stops startup and includes the file name.
+With `global=TRUE`, folder variables are scalar paths; inherited R functions
+such as `raw()` do not block those exports. Existing global bindings are kept
+and reported with a warning.

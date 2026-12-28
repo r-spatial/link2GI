@@ -70,7 +70,7 @@ require(link2GI)
 giLinks<-linkAll()
 
 # makes the GDAL linkage verbose
-giLinks<-linkAll(gdalArgs= 'quiet = TRUE') 
+giLinks<-linkAll(gdalArgs= 'quiet = TRUE')
 
 } # }
 ```

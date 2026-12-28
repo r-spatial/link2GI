@@ -1,5 +1,7 @@
 # Normalize legacy and current command lists at a single boundary. Metadata is
 # carried in attributes; a legacy list-valued $help is the only reserved entry.
+.otb_key_pattern <- "[A-Za-z0-9_][A-Za-z0-9_.-]*"
+
 .otb_normalize_cmd <- function(cmd, validate_required = TRUE) {
   stopifnot(is.list(cmd), length(cmd) > 0L)
   algo <- cmd[[1]]
@@ -11,7 +13,7 @@
   if (legacy) params$help <- NULL
   keys <- names(params)
   if (length(params) && (is.null(keys) || anyNA(keys) ||
-      any(!grepl("^[A-Za-z][A-Za-z0-9_.-]*$", keys)) || anyDuplicated(keys))) {
+      any(!grepl(paste0("^", .otb_key_pattern, "$"), keys)) || anyDuplicated(keys))) {
     stop("OTB parameter keys must be unique names without leading dashes.", call. = FALSE)
   }
   missing_legacy <- character()

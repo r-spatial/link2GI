@@ -43,7 +43,8 @@ A named list of folder paths.
 }
 \description{
 Create or describe directories, load requested packages and optionally source
-helper functions. Missing requested packages are installed. Empty package
+R helper functions into the calling environment. Helper errors stop startup
+and identify the failing file. Missing requested packages are installed. Empty package
 names are ignored. Explicit arguments take precedence over a selected preset.
 }
 \examples{
@@ -63,6 +64,7 @@ if (requireNamespace("rprojroot", quietly = TRUE)) {
     root <- tempfile("link2gi base project ")
     dirs <- link2GI::initProj(
       root_folder = root, standard_setup = "base", appendlibs = character(),
+      folders = c("extra/configs", "extra/functions"),
       init_git = FALSE, init_renv = FALSE, openproject = FALSE
     )
     # Opening the generated .Rproj in RStudio normally sets this directory.

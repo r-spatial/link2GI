@@ -9,7 +9,8 @@ test_that("rendered CLI articles include their shared example code without confi
     link2GI2 = c("applications", "edge_result", "edge_paths"),
     link2GI4 = c("edge_command", "pca_result", "edge_paths"),
     link2GI6 = c("gdal_args", "gdal_result", "fingerprint"),
-    link2GI5 = c("project_example", "folder_preview", "initProj")
+    link2GI5 = c("project_example", "folder_preview", "initProj"),
+    link2GI3 = c("vector_points", "vector_map", "vector_result")
   )
   for (name in names(code_markers)) {
     source <- system.file("vignettes", paste0(name, ".Rmd"), package = "link2GI")

@@ -85,3 +85,11 @@ test_that("the documented project lifecycle starts the generated scaffold", {
   expect_true(dir.exists(env$project_example$dirs$run))
   expect_null(env$project_example$config$searchLocations$otb_searchLocation)
 })
+
+test_that("the GRASS vector example constructs local data without a GRASS session", {
+  withr::local_envvar(LINK2GI_RUN_GRASS_EXAMPLES = "false")
+  example <- documentation_example("grass-vector")
+  expect_s3_class(example$vector_points, "sf")
+  expect_identical(example$vector_map, "Zensus_Bevoelkerung_100m")
+  expect_null(example$vector_result)
+})

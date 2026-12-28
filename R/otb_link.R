@@ -1,9 +1,9 @@
 # R/otb_link.R
-# Public API: linkOTB()  (OS dispatcher, no side effects)
+# Public and compatibility OTB locators share the discovery contract.
 
 #' Locate and describe Orfeo ToolBox (OTB) API bindings
 #'
-#' Public wrapper that dispatches to OS-specific implementations.
+#' Locate an installation using the shared platform-aware discovery contract.
 #' No PATH mutation, no environment setup here.
 #'
 #' @param bin_OTB Optional. Path to the OTB `bin/` directory.
@@ -27,4 +27,34 @@ linkOTB <- function(bin_OTB = NULL, root_OTB = NULL, type_OTB = NULL,
                     returnPaths = TRUE) {
   .otb_link_installation(bin_OTB, root_OTB, type_OTB, searchLocation,
                          ver_select, quiet, returnPaths)
+}
+
+#' Locate and describe Orfeo ToolBox (OTB) bindings (Linux/macOS)
+#'
+#' Compatibility entry point for Unix installations. Returns a gili list with a valid
+#' `launcher` (otbApplicationLauncherCommandLine) if present.
+#'
+#' @param bin_OTB Optional. Path to OTB bin directory.
+#' @param root_OTB Optional. Path to OTB root directory.
+#' @param type_OTB Optional installation type filter.
+#' @param searchLocation Search roots; NULL uses the same defaults as findOTB().
+#' @param ver_select Selection logic (FALSE = newest, TRUE = interactive, numeric = row).
+#' @param quiet Logical.
+#' @param returnPaths Logical.
+#' @return gili list.
+#' @keywords internal
+linkOTB_linux <- function(bin_OTB = NULL, root_OTB = NULL, type_OTB = NULL,
+                          searchLocation = NULL, ver_select = FALSE, quiet = TRUE,
+                          returnPaths = TRUE) {
+  if (identical(.otb_platform(), "Windows")) stop("linkOTB_linux() called on Windows.")
+  .otb_link_installation(bin_OTB, root_OTB, type_OTB, searchLocation,
+                         ver_select, quiet, returnPaths)
+}
+
+# Windows uses the same descriptor and selection contract as Unix.
+.linkOTB_windows <- function(bin_OTB = NULL, root_OTB = NULL, type_OTB = NULL,
+                             searchLocation = NULL, ver_select = FALSE, quiet = TRUE,
+                             returnPaths = TRUE) {
+  .otb_link_installation(bin_OTB, root_OTB, type_OTB, searchLocation,
+                         ver_select, quiet, returnPaths, platform = "Windows")
 }

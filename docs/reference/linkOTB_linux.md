@@ -1,7 +1,8 @@
 # Locate and describe Orfeo ToolBox (OTB) bindings (Linux/macOS)
 
-Internal OS-specific implementation. Returns a gili list with a valid
-\`launcher\` (otbApplicationLauncherCommandLine) if present.
+Compatibility entry point for Unix installations. Returns a gili list
+with a valid \`launcher\` (otbApplicationLauncherCommandLine) if
+present.
 
 ## Usage
 

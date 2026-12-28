@@ -46,7 +46,7 @@ Florian Detsch, Chris Reudenbach
 
 ``` r
 if (FALSE) { # \dontrun{
-## when in a package directory, e.g. '~/link2GI' 
+## when in a package directory, e.g. '~/link2GI'
 manuallyBuild()
 } # }
 

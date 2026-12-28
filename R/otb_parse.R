@@ -41,7 +41,8 @@
   block <- block[nzchar(trimws(block))]
   if (!length(block)) return(.otb_empty_params_df())
   
-  pat <- "^\\s*(MISSING\\s+)?(-[A-Za-z0-9_.-]+)\\s+<([^>]+)>\\s*(\\[[^\\]]+\\])?\\s+(.+?)\\s*$"
+  pat <- paste0("^\\s*(MISSING\\s+)?(-", .otb_key_pattern,
+                ")\\s+<([^>]+)>\\s*(\\[[^\\]]+\\])?\\s+(.+?)\\s*$")
   
   m  <- regexec(pat, block, perl = TRUE)
   mm <- regmatches(block, m)

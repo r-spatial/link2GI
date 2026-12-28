@@ -144,7 +144,8 @@ The common command representation is a list where:
 \itemize{
 \item \code{cmd[[1]]} is the application name (character scalar), e.g. \code{"DimensionalityReduction"}.
 \item subsequent named entries represent CLI parameters \strong{without} a leading dash,
-e.g. \code{cmd[["in"]]}, \code{cmd[["out"]]}, \code{cmd[["method"]]}.
+e.g. \code{cmd[["in"]]}, \code{cmd[["out"]]}, \code{cmd[["method"]]}. Keys may start
+with a digit, as in \code{cmd[["2wgs84"]]} for HomologousPointsExtraction.
 \item values are character scalars, \code{NA_character_} (placeholder), or for pixel-typed
 output parameters a character vector \code{c(path, pixel_type)}.
 \item templates carry their parameter spec and automatic defaults in attributes;

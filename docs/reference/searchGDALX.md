@@ -44,8 +44,9 @@ A list with:
 ## Details
 
 This implementation is portable: it does NOT use GNU-only \`find\`
-primaries such as \`-readable\`, and it uses \`system2(..., args=...)\`
-with proper token separation (no shell parsing assumptions).
+primaries such as \`-readable\` or \`-executable\`. Process arguments
+are quoted, diagnostics are captured separately, and candidates are
+checked for existence and execution access.
 
 ## Examples
 

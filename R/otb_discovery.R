@@ -189,3 +189,33 @@
   if (!returnPaths) return(invisible(NULL))
   descriptor
 }
+
+#' @keywords internal
+.otb_root_from_gili <- function(gili) {
+  stopifnot(isTRUE(gili$exist))
+
+  # prefer canonical/alias root fields
+  if (!is.null(gili$otbRoot) && nzchar(gili$otbRoot)) {
+    return(normalizePath(gili$otbRoot, mustWork = TRUE))
+  }
+  if (!is.null(gili$rootDir) && nzchar(gili$rootDir)) {
+    return(normalizePath(gili$rootDir, mustWork = TRUE))
+  }
+
+  # prefer canonical/alias bin fields
+  bin <- NULL
+  if (!is.null(gili$pathOTB) && nzchar(gili$pathOTB)) bin <- gili$pathOTB
+  if (is.null(bin) && !is.null(gili$binDir) && nzchar(gili$binDir)) bin <- gili$binDir
+
+  p <- normalizePath(bin, mustWork = TRUE)            # .../bin/
+  normalizePath(file.path(p, ".."), mustWork = TRUE)  # .../
+}
+
+#' @keywords internal
+.otb_application_dirs <- function(root) {
+  lib <- file.path(root, "lib")
+  multiarch <- if (dir.exists(lib)) list.dirs(lib, recursive = FALSE, full.names = TRUE) else character()
+  multiarch <- multiarch[grepl("linux-gnu|darwin", basename(multiarch))]
+  dirs <- file.path(c(lib, file.path(root, "lib64"), multiarch), "otb", "applications")
+  unique(dirs[dir.exists(dirs)])
+}

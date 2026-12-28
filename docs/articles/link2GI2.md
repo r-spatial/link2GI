@@ -21,7 +21,7 @@ require(link2GI)
 if (Sys.info()["sysname"] == "Windows") {
 grass <- link2GI::findGRASS(searchLocation = "C:/")
 otb <- link2GI::findOTB(searchLocation = "C:/")
-} else { 
+} else {
 grass <- link2GI::findGRASS(searchLocation = "/usr/bin",quiet = FALSE)
 otb <- link2GI::findOTB(searchLocation = "~/apps/otb911/",quiet = FALSE)
 }
@@ -64,16 +64,15 @@ dirs
 
 In the past it was quite tedious to link the correct `SAGA GIS` version.
 Since version 1.x.x of `RSAGA` things are much better. The new
-[`RSAGA::rsaga.env()`](https://rdrr.io/pkg/RSAGA/man/rsaga.env.html)
-function is to get the first `RSAGA` version in the search path. It is
-also possible to pass the version number as shown below. Storing the
-result in appropriate variables will even allow you to easily switch
-between different `SAGA GIS` installations.
+`RSAGA::rsaga.env()` function is to get the first `RSAGA` version in the
+search path. It is also possible to pass the version number as shown
+below. Storing the result in appropriate variables will even allow you
+to easily switch between different `SAGA GIS` installations.
 
 ``` r
 require(link2GI)
 # find all SAGA GIS installations and take the first one
-saga1 <- link2GI::linkSAGA() 
+saga1 <- link2GI::linkSAGA()
 saga1
 ```
 
@@ -160,8 +159,8 @@ require(link2GI)
 require(sf)
 require(sp)
 crs = 28992
-# get data 
-data(meuse) 
+# get data
+data(meuse)
 meuse_sf = st_as_sf(meuse, coords = c("x", "y"), crs = crs, agr = "constant")
 
 # Automatic search and find of GRASS binaries
@@ -185,7 +184,7 @@ terra::crs(nc)
  # using the nc sf data object for spatial referencing
  # This is the highly recommended linking procedure for on the fly jobs
  # NOTE: if more than one GRASS installation is found the highest version will be selected
- 
+
  grass<-linkGRASS(nc,returnPaths = TRUE)
 ```
 
@@ -214,7 +213,7 @@ project, either with existing data sets or manually provided parameters.
  # setting up GRASS manually with spatial parameters of the nc data
  epsg = 28992
  proj4_string <- sp::CRS(paste0("+init=epsg:",epsg))
- 
+
  linkGRASS(spatial_params = c(178605,329714,181390,333611,proj4_string@projargs),epsg=epsg,quiet = FALSE)
 
  # creating a GRASS gisdbase manually with spatial parameters of the nc data
@@ -252,7 +251,7 @@ findGRASS()
     1 /usr/lib/grass83   8.3.2             grass
 
 ``` r
-linkGRASS(nc,c("/usr/lib/grass83","8.3.2","grass"),epsg = 4267, quiet = FALSE) 
+linkGRASS(nc,c("/usr/lib/grass83","8.3.2","grass"),epsg = 4267, quiet = FALSE)
 ```
 
 **Manual Linking Windows**
@@ -274,7 +273,7 @@ findGRASS()
     1                                   C:/OSGeo4W   8.4.1           osgeo4w
 
 ``` r
-linkGRASS(nc,c("C:/OSGeo4W","8.4.1","osgeo4w"),epsg = 4267, quiet = FALSE) 
+linkGRASS(nc,c("C:/OSGeo4W","8.4.1","osgeo4w"),epsg = 4267, quiet = FALSE)
 ```
 
 #### Specific examples
@@ -299,9 +298,9 @@ Create and link a permanent `GRASS` gisdbase (folder structure) in
 “project1”. Use the `sf` object for all spatial attributes.
 
 ``` r
-linkGRASS(x = nc, 
+linkGRASS(x = nc,
                      gisdbase = "~/temp3",
-                     location = "project1")   
+                     location = "project1")
 ```
 
 ##### Using a permanent gisdbase folder
@@ -312,8 +311,8 @@ Use the formerly referencend nc `sf` object parameter for all spatial
 attributes.
 
 ``` r
-linkGRASS(gisdbase = "~/temp3", location = "project1", 
-                     gisdbase_exist = TRUE)   
+linkGRASS(gisdbase = "~/temp3", location = "project1",
+                     gisdbase_exist = TRUE)
 ```
 
 ##### Manual Setup of the spatial attributes
@@ -322,147 +321,168 @@ Setting up `GRASS` manually with spatial parameters of the meuse data
 
 ``` r
  linkGRASS(spatial_params = c(178605,329714,181390,333611,
-                              "+proj=sterea +lat_0=52.15616055555555 
-                               +lon_0=5.38763888888889 +k=0.9999079 
-                               +x_0=155000 +y_0=463000 +no_defs 
+                              "+proj=sterea +lat_0=52.15616055555555
+                               +lon_0=5.38763888888889 +k=0.9999079
+                               +x_0=155000 +y_0=463000 +no_defs
                                +a=6377397.155 +rf=299.1528128
                                +towgs84=565.4171,50.3319,465.5524,
                                 -0.398957,0.343988,-1.8774,4.0725
-                               +to_meter=1"),epsg = 28992) 
+                               +to_meter=1"),epsg = 28992)
 ```
 
 ## A typical use case for the Orfeo Toolbox wrapper
 
-link2GI supports the use of the Orfeo Toolbox with a simple list-based
-wrapper function. Actually, two functions parse the module and function
-syntax dumps and generate a command list that can be easily modified
-with the necessary arguments. If you have installed it in a user home
-directory you need to adrees this:
+Set `LINK2GI_OTB_BIN` to the bin directory of your OTB installation. The
+following examples run on non-Windows systems when that variable is set.
+The current introspection API does not yet support Windows.
 
-Usually you have to get the module list first:
-
-``` r
-# link to the installed OTB Linux HOME directory
-otblink<-link2GI::linkOTB(searchLocation = "~/apps/")  
-
-# get the list of modules from the linked version
-algo<-parseOTBAlgorithms(gili = otblink)
-
-algo <- link2GI::otb_capabilities(gili = otblink)
-```
-
-Based on the modules of the current version of \`OTB’, you can then
-select the module(s) you want to use.
+The first script lists application names with
+[`parseOTBAlgorithms()`](https://r-spatial.github.io/link2GI/reference/parseOTBAlgorithms.md),
+then passes one explicit application name to
+[`otb_capabilities()`](https://r-spatial.github.io/link2GI/reference/otb_api.md).
+A capabilities call cannot replace application discovery.
 
 ``` r
-## for the example we use the edge detection, 
-## ------------------------------------------------------------
-## 1) Select an OTB algorithm by name pattern
-## ------------------------------------------------------------
-## grep() returns *all* matching algorithm names as a character vector.
-## This is intentional for exploration, but NOT valid for execution.
-algoKeyword <- grep("edge", algo, value = TRUE, ignore.case = TRUE)
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
 
-## Inspect matches (important!)
-algoKeyword
-length(algoKeyword)
+  # Discovery returns application names; capabilities describe ONE application.
+  applications <- link2GI::parseOTBAlgorithms(otb)
+  print(grep("Edge|Dimensionality", applications, value = TRUE))
+  caps <- link2GI::otb_capabilities("DimensionalityReduction", otb)
+  spec <- link2GI::otb_args_spec("DimensionalityReduction", otb)
+  print(spec[, c("key", "mandatory", "has_default", "active", "required")])
 
-## ------------------------------------------------------------
-## 2) Select exactly ONE algorithm (mandatory)
-## ------------------------------------------------------------
-## Explicitly pick one algorithm from the matches.
-## This avoids ambiguity and guarantees a scalar character value.
-algo <- algoKeyword[[1]]
-
-## ------------------------------------------------------------
-## 3) Read OTB help text (capabilities)
-## ------------------------------------------------------------
-## This parses the OTB -help output and returns the raw help text.
-## This is the *authoritative source* for parameters.
-caps <- link2GI::otb_capabilities(algo = algo, gili = otblink)
-
-## Print the help text to understand available parameters
-cat(paste(caps$text, collapse = "\n"))
-
-## ------------------------------------------------------------
-## 4) Parse parameters into a structured table
-## ------------------------------------------------------------
-## otb_args_spec() converts the help text into a data.frame
-## with keys, types, defaults, and mandatory flags.
-spec <- link2GI::otb_args_spec(algo = algo, gili = otblink)
-
-## Inspect the relevant parameter metadata
-spec[, c("key", "mandatory", "default", "class")]
-
-
-## ------------------------------------------------------------
-## 5) Build a command template with valid parameters only
-## ------------------------------------------------------------
-## otb_build_cmd() creates a named list with:
-## - required parameters
-## - optional parameters with defaults (if requested)
-## - no execution yet
-cmd <- link2GI::otb_build_cmd(
-  algo,
-  gili             = otblink,
-  include_optional = "defaults",
-  require_output   = TRUE
-)
-
-## Inspect the command structure
-str(cmd)
-
-## ------------------------------------------------------------
-## 6) Show the exact CLI command that WOULD be executed
-## ------------------------------------------------------------
-## retCommand = TRUE prints the full otbApplicationLauncherCommandLine call
-## without running it. This is crucial for transparency and debugging.
-cat(link2GI::runOTB(cmd, otblink, retCommand = TRUE), "\n")
+  required <- link2GI::otb_required("DimensionalityReduction", otb)
+  required_with_output <- link2GI::otb_required_with_output("DimensionalityReduction", otb)
+  optional <- link2GI::otb_optional("DimensionalityReduction", otb)
+  print(required)
+  print(required_with_output)
+  overview <- link2GI::otb_show("EdgeExtraction", otb)
+}
 ```
 
-This is a minimal discovery workflow that queries the linked OTB
-installation and returns the full list of available applications. The
-result is a plain character vector, so you can filter it (e.g., with
-grep()) and then inspect parameters for a single application using the
-introspection helpers.
+    ## [1] "DimensionalityReduction"       "EdgeExtraction"
+    ## [3] "ImageDimensionalityReduction"  "TrainDimensionalityReduction"
+    ## [5] "VectorDimensionalityReduction"
+    ##                          key mandatory has_default active required
+    ## 1                         in      TRUE       FALSE   TRUE     TRUE
+    ## 2                        out     FALSE       FALSE   TRUE    FALSE
+    ## 3                    rescale     FALSE        TRUE   TRUE    FALSE
+    ## 4      rescale.minmax.outmin      TRUE        TRUE  FALSE    FALSE
+    ## 5      rescale.minmax.outmax      TRUE        TRUE  FALSE    FALSE
+    ## 6                     outinv     FALSE       FALSE   TRUE    FALSE
+    ## 7                     method      TRUE        TRUE   TRUE    FALSE
+    ## 8  method.pca.outeigenvalues     FALSE       FALSE   TRUE    FALSE
+    ## 9          method.pca.whiten     FALSE        TRUE   TRUE    FALSE
+    ## 10      method.napca.radiusx      TRUE        TRUE  FALSE    FALSE
+    ## 11      method.napca.radiusy      TRUE        TRUE  FALSE    FALSE
+    ## 12           method.ica.iter     FALSE        TRUE  FALSE    FALSE
+    ## 13             method.ica.mu     FALSE        TRUE  FALSE    FALSE
+    ## 14              method.ica.g      TRUE        TRUE  FALSE    FALSE
+    ## 15                    nbcomp     FALSE        TRUE   TRUE    FALSE
+    ## 16                 normalize      TRUE        TRUE   TRUE    FALSE
+    ## 17                 outmatrix     FALSE       FALSE   TRUE    FALSE
+    ## 18                        bv     FALSE       FALSE   TRUE    FALSE
+    ## 19                       ram     FALSE        TRUE   TRUE    FALSE
+    ## 20                  progress     FALSE        TRUE   TRUE    FALSE
+    ## 21                      help     FALSE       FALSE   TRUE    FALSE
+    ## [1] "in"
+    ## [1] "in"  "out"
+    ##
+    ## [OTB] EdgeExtraction
+    ## Help lines: 33
+    ## Parameters parsed: 9
+    ##
+    ##                   key        type mandatory has_pixel pixel_default has_default
+    ##                    in      string      TRUE     FALSE          <NA>       FALSE
+    ##                   out      string      TRUE      TRUE         float       FALSE
+    ##               channel       int32      TRUE     FALSE          <NA>        TRUE
+    ##                filter      string      TRUE     FALSE          <NA>        TRUE
+    ##  filter.touzi.xradius       int32      TRUE     FALSE          <NA>        TRUE
+    ##  filter.touzi.yradius       int32      TRUE     FALSE          <NA>        TRUE
+    ##                   ram       int32     FALSE     FALSE          <NA>        TRUE
+    ##              progress     boolean     FALSE     FALSE          <NA>        TRUE
+    ##                  help string list     FALSE     FALSE          <NA>       FALSE
+    ##   default                 class
+    ##      <NA>             mandatory
+    ##      <NA>             mandatory
+    ##         1             mandatory
+    ##  gradient             mandatory
+    ##         1             mandatory
+    ##         1             mandatory
+    ##       256 optional_with_default
+    ##     false optional_with_default
+    ##      <NA>              optional
+    ##                                                                                                                                          desc
+    ##                                                                                                                      Input Image  (mandatory)
+    ##  Feature Output Image  [pixel=uint8/uint16/int16/uint32/int32/float/double/cint16/cint32/cfloat/cdouble] (default value is float) (mandatory)
+    ##                                                                                             Selected Channel  (mandatory, default value is 1)
+    ##                                                                    Edge feature [gradient/sobel/touzi] (mandatory, default value is gradient)
+    ##                                                                                 X radius of the neighborhood  (mandatory, default value is 1)
+    ##                                                                                 Y radius of the neighborhood  (mandatory, default value is 1)
+    ##                                                                          Available RAM (MB)  (optional, off by default, default value is 256)
+    ##                                                                                                                               Report progress
+    ##                                                                             Display long help (empty list), or help for given parameters keys
+    ##       choices branch parent active required
+    ##                 <NA>   <NA>   TRUE     TRUE
+    ##                 <NA>   <NA>   TRUE     TRUE
+    ##                 <NA>   <NA>   TRUE    FALSE
+    ##  gradient....   <NA>   <NA>   TRUE    FALSE
+    ##                touzi filter  FALSE    FALSE
+    ##                touzi filter  FALSE    FALSE
+    ##                 <NA>   <NA>   TRUE    FALSE
+    ##                 <NA>   <NA>   TRUE    FALSE
+    ##                 <NA>   <NA>   TRUE    FALSE
+
+The second script demonstrates edge extraction from the elevation raster
+shipped with `terra`. It fills the legacy command’s mandatory values and
+uses
+[`otb_set_out()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
+to set an explicit output file.
+[`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md)
+returns a raster that can be plotted;
+[`runOTB_isolated()`](https://r-spatial.github.io/link2GI/reference/runOTB_isolated.md)
+returns output paths.
 
 ``` r
-require(link2GI)
-require(terra)
-require(listviewer)
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
+  cmd <- link2GI::parseOTBFunction("EdgeExtraction", otb)
 
-# 0) Link OTB
-otblink <- link2GI::linkOTB(searchLocation = "~/apps/")
+  # $help remains available for inspection and is not passed to the CLI.
+  print(names(cmd$help))
+  cmd[["in"]] <- system.file("ex/elev.tif", package = "terra")
+  cmd$filter <- "touzi"
+  cmd$channel <- 1
+  cmd <- link2GI::otb_set_out(
+    cmd, otb, path = tempfile("legacy edge ", fileext = ".tif")
+  )
+  edge_result <- link2GI::runOTB(cmd, otb)
+  print(terra::nlyr(edge_result))
 
-root_folder <- tempdir()
-fn <- system.file("ex/elev.tif", package = "terra")
-
-# 1) Choose the application (must be a single character scalar)
-algoKeyword <- "EdgeExtraction"
-
-# 2) Create a command template with valid keys (defaults included)
-cmd <- link2GI::otb_build_cmd(
-  algo            = algoKeyword,
-  gili            = otblink,
-  include_optional = "defaults",
-  require_output   = TRUE
-)
-
-# 3) Set mandatory arguments (same values as legacy example)
-cmd[["in"]]      <- fn
-cmd[["filter"]]  <- "touzi"
-cmd[["channel"]] <- "1"
-
-# 4) Set explicit on-disk output (recommended API: otb_set_out)
-out_file <- file.path(root_folder, paste0("out", cmd[["filter"]], ".tif"))
-cmd <- link2GI::otb_set_out(cmd, gili = otblink, key = "out", path = out_file)
-
-# 5) Run the algorithm and read output as a raster
-retStack <- link2GI::runOTB(cmd, gili = otblink, retRaster = TRUE)
-
-# 8) Plot result
-plot(retStack)
+  # The isolated runner returns paths, rather than a raster object.
+  edge_paths <- link2GI::runOTB_isolated(cmd, otb)
+  print(file.exists(edge_paths))
+}
 ```
+
+    ## [1] "in"                   "out"                  "channel"
+    ## [4] "filter"               "filter.touzi.xradius" "filter.touzi.yradius"
+    ## [7] "ram"                  "progress"             "help"
+    ## [1] 1
+    ## [1] TRUE
+
+For the current command-builder API and a complete multiband PCA
+example, see [OTB Wrapper in
+link2GI](https://r-spatial.github.io/link2GI/articles/link2GI4.md). The
+same example scripts are exercised by the integration tests.
 
 ## Usecases presented on the GEOSTAT August 2018
 

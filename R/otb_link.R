@@ -14,6 +14,13 @@
 #' @param quiet Logical. If FALSE, print selection tables and messages.
 #' @param returnPaths Logical. If TRUE, return the gili descriptor.
 #' @return A gili list describing the selected OTB installation.
+#' @md
+#' @examples
+#' otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+#' if (nzchar(otb_bin)) {
+#'   otb <- linkOTB(bin_OTB = otb_bin)
+#'   stopifnot(isTRUE(otb$exist))
+#' }
 #' @export
 linkOTB <- function(bin_OTB = NULL, root_OTB = NULL, type_OTB = NULL,
                     searchLocation = NULL, ver_select = FALSE, quiet = TRUE,

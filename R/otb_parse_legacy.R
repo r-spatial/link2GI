@@ -5,8 +5,8 @@
 # - parseOTBFunction()
 #
 # NEW workflow (C) underneath:
-#' Linux/macOS: lists plugin libs \verb{otbapp_*.so}, \verb{otbapp_*.dylib}, \verb{otbapp_*.dll}
-#' Windows: lists wrappers \verb{otbcli_<Algo>.ps1}, \verb{otbcli_<Algo>.bat}, \verb{otbcli_<Algo>.exe}#
+# Linux/macOS: lists plugin libs \verb{otbapp_*.so}, \verb{otbapp_*.dylib}, \verb{otbapp_*.dll}
+# Windows: lists wrappers \verb{otbcli_<Algo>.ps1}, \verb{otbcli_<Algo>.bat}, \verb{otbcli_<Algo>.exe}#
 # Policy:
 # - keep return shapes compatible with old link2GI usage where feasible
 # - do NOT do env mutation
@@ -19,10 +19,12 @@
 #' Linux/macOS: lists `otbapp_*.\{so,dylib,dll\}` under OTB_APPLICATION_PATH derived
 #' from OTB root.
 #'
-#' Windows: lists wrappers `otbcli_<Algo>.\{ps1,bat,exe\}` in `gili$pathOTB` (binDir).
-#' #'
+# Windows: lists wrappers `otbcli_<Algo>.\{ps1,bat,exe\}` in `gili$pathOTB` (binDir).
+#'
 #' @param gili Optional list returned by [linkOTB()]. If `NULL`, [linkOTB()] is called.
 #' @return Character vector of application names.
+#' @md
+#' @example inst/examples/otb-introspection.R
 #' @export
 parseOTBAlgorithms <- function(gili = NULL) {
   
@@ -95,67 +97,21 @@ parseOTBAlgorithms <- function(gili = NULL) {
 #' @param algo Character. OTB application name (see [parseOTBAlgorithms()]).
 #' @param gili Optional list returned by [linkOTB()]. If `NULL`, [linkOTB()] is called.
 #' @return List (legacy format).
+#' @md
+#' @example inst/examples/otb-legacy.R
 #' @export
 parseOTBFunction <- function(algo = NULL, gili = NULL) {
   
-  if (is.null(algo) || !nzchar(algo)) stop("`algo` must be a non-empty character string.")
-  if (is.null(gili)) gili <- link2GI::linkOTB()
-  if (is.null(gili) || !isTRUE(gili$exist)) stop("No valid OTB installation found (gili$exist is FALSE).")
-  
-  # NEW API (source of truth)
-  caps <- link2GI::otb_capabilities(algo, gili, include_param_help = TRUE)
-  spec <- link2GI::otb_args_spec(algo, gili)
-  
-  # tolerate both: spec is DF, or list(spec$params is DF)
-  spec_df <- NULL
-  if (is.data.frame(spec)) {
-    spec_df <- spec
-  } else if (is.list(spec) && !is.null(spec$params) && is.data.frame(spec$params)) {
-    spec_df <- spec$params
+  if (is.null(gili)) gili <- linkOTB()
+  caps <- otb_capabilities(algo, gili, include_param_help = TRUE)
+  spec <- .otb_spec_from_params(caps$params)
+  # Build once from the same spec used for introspection. Keep the historical
+  # list-valued $help and mandatory markers at this compatibility boundary.
+  ocmd <- .otb_cmd_from_spec(algo, spec, "defaults", require_output = FALSE)
+  for (k in names(ocmd)[-1]) {
+    if (all(is.na(ocmd[[k]]))) ocmd[[k]] <- "mandatory"
   }
-  
-  if (is.null(spec_df) || !nrow(spec_df)) {
-    stop(
-      "OTB help output could not be parsed (no parameters found).\n",
-      "First lines of output:\n",
-      paste(utils::head(caps$text, 60), collapse = "\n")
-    )
-  }
-  
-  # Build legacy param list:
-  # - mandatory -> "mandatory"
-  # - optional with default -> default string
-  # - progress default forced to "false" if missing
-  param <- list()
-  for (i in seq_len(nrow(spec_df))) {
-    k <- spec_df$key[i]
-    
-    if (isTRUE(spec_df$mandatory[i])) {
-      param[[k]] <- "mandatory"
-      next
-    }
-    
-    d <- spec_df$default[i]
-    if (!is.na(d) && nzchar(d)) {
-      param[[k]] <- d
-    } else if (identical(k, "progress")) {
-      param[["progress"]] <- "false"
-    }
-  }
-  
-  # Assemble legacy ocmd: first element algo (unnamed) without R.utils dependency
-  ocmd <- c(list(algo), param)
-  
-  # Per-parameter help (already captured by otb_capabilities)
-  helpList <- list()
-  if (is.list(caps$param_help) && length(caps$param_help)) {
-    helpList <- caps$param_help
-  } else if ("progress" %in% names(ocmd)) {
-    # historical special-casing
-    helpList[["progress"]] <- "Report progress: It must be 0, 1, false or true"
-  }
-  
-  ocmd$help <- helpList
+  ocmd$help <- caps$param_help
   ocmd
 }
 

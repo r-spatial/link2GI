@@ -68,7 +68,7 @@
                         <h4 data-toc-skip class="author">Chris
 Reudenbach</h4>
             
-            <h4 data-toc-skip class="date">2025-12-28</h4>
+            <h4 data-toc-skip class="date">2026-12-28</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/r-spatial/link2GI/blob/HEAD/vignettes/link2GI6.Rmd" class="external-link"><code>vignettes/link2GI6.Rmd</code></a></small>
       <div class="d-none name"><code>link2GI6.Rmd</code></div>
@@ -76,235 +76,126 @@ Reudenbach</h4>
 
     
     
+<p>The GDAL CLI helpers use the external executables from a selected
+directory. Their versions can differ from GDAL libraries linked into
+<code>sf</code> or <code>terra</code>. The examples below are also
+included in the function help pages and executed by the documentation
+tests. They use the elevation raster shipped with
+<code>terra</code>.</p>
 <div class="section level2">
-<h2 id="motivation">Motivation<a class="anchor" aria-label="anchor" href="#motivation"></a>
+<h2 id="arguments-remain-literal-tokens">Arguments remain literal tokens<a class="anchor" aria-label="anchor" href="#arguments-remain-literal-tokens"></a>
 </h2>
-<p>GDAL is available in R through high-level packages such as
-<strong>sf</strong> and <strong>terra</strong>, and through wrapper
-packages like <strong>gdalUtilities</strong>. These approaches work well
-for many use cases, but they share a fundamental limitation:</p>
-<blockquote>
-<p><strong>They bind against a specific GDAL build, not necessarily the
-GDAL binaries actually used on the system.</strong></p>
-</blockquote>
-<p>In practice, this leads to several recurring problems:</p>
-<ul>
-<li>Different GDAL versions on different machines</li>
-<li>Mismatch between linked libraries and CLI binaries</li>
-<li>Silent changes in available drivers, options, or defaults</li>
-<li>Poor traceability of <em>what actually ran</em> in batch or HPC
-contexts</li>
-</ul>
-<p>The goal of the <code>link2GI</code> GDAL context is
-<strong>not</strong> to replace existing packages, but to <strong>expose
-and control the system GDAL CLI deterministically</strong>.</p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="design-goals">Design Goals<a class="anchor" aria-label="anchor" href="#design-goals"></a>
-</h2>
-<p>The GDAL context introduced here follows a small set of strict
-principles:</p>
-<ol style="list-style-type: decimal">
-<li><p><strong>Use the linked GDAL binaries explicitly</strong><br>
-No implicit reliance on <code>PATH</code>, no guessing, no fallback to
-other builds.</p></li>
-<li><p><strong>Be system-honest</strong><br>
-The context reflects what the system <em>can actually do</em>, not what
-a package was compiled against.</p></li>
-<li><p><strong>Remain thin and non-intrusive</strong><br>
-No re-implementation of GDAL semantics, no competing wrapper
-API.</p></li>
-<li><p><strong>Enable reproducibility</strong><br>
-Every run can be fingerprinted and logged, including environment and
-versions.</p></li>
-<li><p><strong>Support interactive and batch workflows
-equally</strong><br>
-From exploratory work to large batch runs or CI pipelines.</p></li>
-</ol>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="core-concept-the-gdal-context">Core Concept: The GDAL Context<a class="anchor" aria-label="anchor" href="#core-concept-the-gdal-context"></a>
-</h2>
-<p>At the heart of the approach is a <strong>GDAL CLI
-context</strong>:</p>
-<ul>
-<li>A fixed <code>binDir</code> containing GDAL executables</li>
-<li>A per-call environment (<code>PATH</code>, <code>GDAL_DATA</code>,
-<code>PROJ_LIB</code>, …)</li>
-<li>A resolved set of available GDAL utilities</li>
-<li>Optional logging and help caching</li>
-</ul>
-<p>This context is <strong>immutable for a run</strong> and can be
-reused safely.</p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="creating-a-context-from-linkgdal">Creating a Context from <code>linkGDAL()</code><a class="anchor" aria-label="anchor" href="#creating-a-context-from-linkgdal"></a>
-</h2>
-<p>The recommended entry point is <code><a href="../reference/linkGDAL.html">linkGDAL()</a></code>:</p>
+<p>Argument construction needs no installed GDAL. Supply each value as
+its own vector element, including paths containing spaces. Do not
+pre-quote values; the runner quotes them at the process boundary.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">gdal_link</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/linkGDAL.html">linkGDAL</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>This locates a valid GDAL installation on the system. From this
-result, a deterministic CLI context is created:</p>
+<code class="sourceCode R"><span><span class="co"># Argument assembly itself does not require installed GDAL binaries.</span></span>
+<span><span class="co"># For an actual run, obtain the skeleton with gdal_skeleton(ctx, "gdal_translate").</span></span>
+<span><span class="va">skel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>cmd <span class="op">=</span> <span class="st">"gdal_translate"</span><span class="op">)</span></span>
+<span><span class="va">gdal_args</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/gdal_build_args.html">gdal_build_args</a></span><span class="op">(</span></span>
+<span>  <span class="va">skel</span>,</span>
+<span>  opts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>of <span class="op">=</span> <span class="st">"GTiff"</span>, ot <span class="op">=</span> <span class="st">"Float32"</span><span class="op">)</span>,</span>
+<span>  positional <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"input image.tif"</span>, <span class="st">"output image.tif"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">gdal_args</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "-of"              "GTiff"            "-ot"              "Float32"         </span></span>
+<span><span class="co">#&gt; [5] "input image.tif"  "output image.tif"</span></span></code></pre></div>
+<p>For actual calls, <code><a href="../reference/gdal_skeleton.html">gdal_skeleton()</a></code> obtains a minimal
+skeleton from the selected executable’s <code>--help</code>. It extracts
+flags and usage text without validating all GDAL-specific option
+combinations. <code><a href="../reference/gdal_build_args.html">gdal_build_args()</a></code> assembles the requested
+options; GDAL performs the final semantic validation.</p>
+</div>
+<div class="section level2">
+<h2 id="configure-and-run-the-external-tools">Configure and run the external tools<a class="anchor" aria-label="anchor" href="#configure-and-run-the-external-tools"></a>
+</h2>
+<p>Set <code>LINK2GI_GDAL_BIN</code> to the directory containing
+<code>gdalinfo</code> and <code>gdal_translate</code>. For example, set
+the variable in <code>.Renviron</code> or with
+<code><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv()</a></code>. The script skips external calls when it is
+unset. <code>ogrinfo</code> and <code>gdalsrsinfo</code> are
+additionally used by the optional fingerprint probes.</p>
+<p>The example first builds a context directly from this explicit
+directory. It also demonstrates converting a <code><a href="../reference/linkGDAL.html">linkGDAL()</a></code>
+result with <code><a href="../reference/gdal_context_from_link.html">gdal_context_from_link()</a></code>. Existing
+<code><a href="../reference/linkGDAL.html">linkGDAL()</a></code> discovery may configure global state for some
+installations; direct <code><a href="../reference/gdal_context.html">gdal_context()</a></code> construction avoids
+that step. The GDAL runner itself supplies a process-local
+environment.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">ctx</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gdal_context_from_link.html">gdal_context_from_link</a></span><span class="op">(</span><span class="va">gdal_link</span><span class="op">)</span></span></code></pre></div>
-<p>At this point:</p>
-<ul>
-<li>The exact GDAL binaries are fixed</li>
-<li>The effective environment is known</li>
-<li>No global state has been modified</li>
-</ul>
-<hr>
+<code class="sourceCode R"><span><span class="co"># Set LINK2GI_GDAL_BIN to the directory containing your GDAL executables.</span></span>
+<span><span class="va">gdal_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"LINK2GI_GDAL_BIN"</span><span class="op">)</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">gdal_bin</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">workdir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"link2gi gdal "</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">workdir</span><span class="op">)</span></span>
+<span>  <span class="va">ctx</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/gdal_context.html">gdal_context</a></span><span class="op">(</span></span>
+<span>    binDir <span class="op">=</span> <span class="va">gdal_bin</span>,</span>
+<span>    log_file <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">workdir</span>, <span class="st">"gdal-run.ndjson"</span><span class="op">)</span>,</span>
+<span>    help_cache_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">workdir</span>, <span class="st">"help"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">version</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/run_gdal.html">run_gdal</a></span><span class="op">(</span><span class="va">ctx</span>, <span class="st">"gdalinfo"</span>, <span class="st">"--version"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="va">version</span><span class="op">$</span><span class="va">status</span> <span class="op">==</span> <span class="fl">0L</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">version</span><span class="op">$</span><span class="va">stdout</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># Reuse an existing linkGDAL() result when one is already available.</span></span>
+<span>  <span class="va">gdal_link</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkGDAL.html">linkGDAL</a></span><span class="op">(</span>searchLocation <span class="op">=</span> <span class="va">gdal_bin</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">gdal_link</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">linked_ctx</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/gdal_context_from_link.html">gdal_context_from_link</a></span><span class="op">(</span></span>
+<span>    <span class="va">gdal_link</span>, log_file <span class="op">=</span> <span class="va">ctx</span><span class="op">$</span><span class="va">log_file</span>, help_cache_dir <span class="op">=</span> <span class="va">ctx</span><span class="op">$</span><span class="va">help_cache_dir</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span>  <span class="va">help_text</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/gdal_help.html">gdal_help</a></span><span class="op">(</span><span class="va">ctx</span>, <span class="st">"gdal_translate"</span><span class="op">)</span></span>
+<span>  <span class="va">skel</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/gdal_skeleton.html">gdal_skeleton</a></span><span class="op">(</span><span class="va">ctx</span>, <span class="st">"gdal_translate"</span><span class="op">)</span></span>
+<span>  <span class="va">infile</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"ex/elev.tif"</span>, package <span class="op">=</span> <span class="st">"terra"</span><span class="op">)</span></span>
+<span>  <span class="va">outfile</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">workdir</span>, <span class="st">"translated image.tif"</span><span class="op">)</span></span>
+<span>  <span class="va">args</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/gdal_build_args.html">gdal_build_args</a></span><span class="op">(</span></span>
+<span>    <span class="va">skel</span>, opts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>of <span class="op">=</span> <span class="st">"GTiff"</span>, ot <span class="op">=</span> <span class="st">"Float32"</span><span class="op">)</span>,</span>
+<span>    positional <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">infile</span>, <span class="va">outfile</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">translated</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/run_gdal.html">run_gdal</a></span><span class="op">(</span><span class="va">ctx</span>, <span class="st">"gdal_translate"</span>, <span class="va">args</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">translated</span><span class="op">$</span><span class="va">status</span> <span class="op">!=</span> <span class="fl">0L</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/stop.html" class="external-link">stop</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">translated</span><span class="op">$</span><span class="va">stderr</span>, collapse <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">gdal_result</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/terra/man/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="va">outfile</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/terra/man/dimensions.html" class="external-link">nlyr</a></span><span class="op">(</span><span class="va">gdal_result</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># Fingerprinting also probes ogrinfo and gdalsrsinfo when available.</span></span>
+<span>  <span class="va">fingerprint</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/gdal_fingerprint.html">gdal_fingerprint</a></span><span class="op">(</span><span class="va">ctx</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fingerprint</span><span class="op">$</span><span class="va">gdalinfo_version</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co">#&gt; [1] "GDAL 3.8.4, released 2024/02/08"</span></span>
+<span><span class="co">#&gt; [1] 1</span></span>
+<span><span class="co">#&gt; [1] "GDAL 3.8.4, released 2024/02/08"</span></span></code></pre></div>
+<p>The workflow creates a GeoTIFF with a filename containing spaces and
+reads it back as a <code><a href="https://rdrr.io/pkg/terra/man/SpatRaster-class.html" class="external-link">terra::SpatRaster</a></code>. Inputs, outputs, help
+cache, and logs use the package example data or a temporary directory;
+no download is required.</p>
 </div>
 <div class="section level2">
-<h2 id="inspecting-capabilities-fingerprinting">Inspecting Capabilities (Fingerprinting)<a class="anchor" aria-label="anchor" href="#inspecting-capabilities-fingerprinting"></a>
+<h2 id="results-and-errors">Results and errors<a class="anchor" aria-label="anchor" href="#results-and-errors"></a>
 </h2>
-<p>To document <em>what this GDAL can do</em>, a fingerprint can be
-collected:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gdal_fingerprint.html">gdal_fingerprint</a></span><span class="op">(</span><span class="va">ctx</span><span class="op">)</span></span></code></pre></div>
-<p>This records, among other things:</p>
-<ul>
-<li>GDAL version string</li>
-<li>Available raster and vector formats</li>
-<li>Spatial reference behaviour (axis order probe)</li>
-<li>Context identifier</li>
-</ul>
-<p>Optionally, the fingerprint can be written to an NDJSON log for
-auditability.</p>
-<hr>
+<p><code><a href="../reference/run_gdal.html">run_gdal()</a></code> returns a list containing
+<code>status</code>, <code>stdout</code>, <code>stderr</code>,
+<code>call</code>, and <code>meta</code>. Check
+<code>status == 0L</code> before using the output. A nonzero GDAL exit
+remains available in the result and log; the example raises an R error
+explicitly when translation fails. This differs from
+<code><a href="../reference/runOTB.html">runOTB()</a></code>, which raises a <code>link2gi_process_error</code>
+for a nonzero process exit.</p>
+<p>With <code>capture=FALSE</code>, diagnostics are printed after
+completion and the returned output vectors are empty.
+<code>timeout</code> is passed to <code><a href="https://rdrr.io/r/base/system2.html" class="external-link">system2()</a></code> in seconds.</p>
 </div>
 <div class="section level2">
-<h2 id="running-gdal-commands-deterministically">Running GDAL Commands Deterministically<a class="anchor" aria-label="anchor" href="#running-gdal-commands-deterministically"></a>
+<h2 id="reproducibility-records">Reproducibility records<a class="anchor" aria-label="anchor" href="#reproducibility-records"></a>
 </h2>
-<p>A GDAL utility can now be executed explicitly:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/run_gdal.html">run_gdal</a></span><span class="op">(</span></span>
-<span>  <span class="va">ctx</span>,</span>
-<span>  cmd  <span class="op">=</span> <span class="st">"gdalinfo"</span>,</span>
-<span>  args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"--formats"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>Key properties:</p>
-<ul>
-<li>The resolved executable path is used</li>
-<li>The environment is passed explicitly</li>
-<li>Output and exit status are captured</li>
-<li>No reliance on global <code>PATH</code>
-</li>
-</ul>
-<p>This makes the call reproducible across machines <em>as long as the
-same binaries are used</em>.</p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="help-driven-skeleton-generation">Help-Driven Skeleton Generation<a class="anchor" aria-label="anchor" href="#help-driven-skeleton-generation"></a>
-</h2>
-<p>One recurring pain point when using the GDAL CLI is remembering valid
-flags and argument structure.</p>
-<p>The context provides a <strong>help-based skeleton</strong>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gdal_skeleton.html">gdal_skeleton</a></span><span class="op">(</span><span class="va">ctx</span>, <span class="st">"gdalwarp"</span><span class="op">)</span></span></code></pre></div>
-<p>This skeleton is derived directly from <code>gdalwarp --help</code>
-and contains:</p>
-<ul>
-<li>The primary <code>Usage:</code> line</li>
-<li>A flat list of supported flags</li>
-<li>A minimal argument template</li>
-</ul>
-<p>Importantly:</p>
-<blockquote>
-<p>The skeleton does <strong>not</strong> guess semantics or defaults.
-It reflects exactly what this GDAL build exposes.</p>
-</blockquote>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="building-arguments-programmatically">Building Arguments Programmatically<a class="anchor" aria-label="anchor" href="#building-arguments-programmatically"></a>
-</h2>
-<p>Skeletons can be combined with structured options:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">args</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gdal_build_args.html">gdal_build_args</a></span><span class="op">(</span></span>
-<span>  <span class="va">sk</span>,</span>
-<span>  opts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    t_srs <span class="op">=</span> <span class="st">"EPSG:25832"</span>,</span>
-<span>    r     <span class="op">=</span> <span class="st">"bilinear"</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  positional <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"in.tif"</span>, <span class="st">"out.tif"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>This avoids error-prone copy-paste and keeps CLI usage explicit.</p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="ndjson-logging-for-reproducibility">NDJSON Logging for Reproducibility<a class="anchor" aria-label="anchor" href="#ndjson-logging-for-reproducibility"></a>
-</h2>
-<p>Every GDAL call can optionally be logged as <strong>one JSON object
-per line</strong>:</p>
-<ul>
-<li>Command and arguments</li>
-<li>Resolved executable</li>
-<li>Environment variables</li>
-<li>Runtime, exit code, stdout/stderr</li>
-<li>Host and system metadata</li>
-</ul>
-<p>This format is:</p>
-<ul>
-<li>Append-only</li>
-<li>Stream-friendly</li>
-<li>Easy to post-process or archive</li>
-</ul>
-<p>It enables answering questions like:</p>
-<blockquote>
-<p><em>Which GDAL, with which environment, produced this
-output?</em></p>
-</blockquote>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="relationship-to-existing-packages">Relationship to Existing Packages<a class="anchor" aria-label="anchor" href="#relationship-to-existing-packages"></a>
-</h2>
-<p>This approach is <strong>complementary</strong>, not competitive:</p>
-<ul>
-<li><p><strong>sf / terra</strong> Excellent for in-memory workflows and
-analysis; rely on linked libraries.</p></li>
-<li><p><strong>gdalUtilities</strong> Provides R wrappers for many CLI
-tools, but still depends on system setup.</p></li>
-<li><p><strong>link2GI GDAL context</strong> Focuses on
-<em>deterministic execution</em>, <em>capability introspection</em> and
-<em>traceability</em>.</p></li>
-</ul>
-<p>You can freely mix these approaches in one project.</p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="when-is-this-useful">When Is This Useful?<a class="anchor" aria-label="anchor" href="#when-is-this-useful"></a>
-</h2>
-<p>Typical use cases include:</p>
-<ul>
-<li>Batch processing pipelines</li>
-<li>HPC or containerised workflows</li>
-<li>Teaching and documentation</li>
-<li>Cross-platform projects</li>
-<li>Debugging GDAL behaviour differences</li>
-<li>Long-term reproducibility requirements</li>
-</ul>
-<p>If you already rely heavily on the GDAL CLI, this approach removes
-ambiguity without adding conceptual overhead.</p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
-</h2>
-<p>The GDAL CLI context in <code>link2GI</code> provides:</p>
-<ul>
-<li>Explicit control over GDAL binaries</li>
-<li>Minimal but reliable skeleton generation</li>
-<li>Deterministic execution</li>
-<li>Optional, structured logging</li>
-<li>Zero interference with existing R geospatial packages</li>
-</ul>
-<p>It is intentionally small, honest, and system-centric.</p>
+<p>The context fixes executable paths and supplies environment values
+per process. A fingerprint records GDAL version, available formats, and
+a coordinate-system probe. Each logged call appends one NDJSON record
+with the executable, literal arguments, selected environment values,
+working directory, timing, exit code, and captured diagnostics. The
+example uses its own log and help-cache paths.</p>
+<p>Equivalent contexts and binaries are prerequisites for comparable
+results; the wrapper cannot make different GDAL versions behave
+identically.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

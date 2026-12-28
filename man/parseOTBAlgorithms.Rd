@@ -2,23 +2,39 @@
 % Please edit documentation in R/otb_parse_legacy.R
 \name{parseOTBAlgorithms}
 \alias{parseOTBAlgorithms}
-\title{Linux/macOS: lists plugin libs \verb{otbapp_*.so}, \verb{otbapp_*.dylib}, \verb{otbapp_*.dll}
-Windows: lists wrappers \verb{otbcli_<Algo>.ps1}, \verb{otbcli_<Algo>.bat}, \verb{otbcli_<Algo>.exe}#
-Retrieve available OTB applications}
+\title{Retrieve available OTB applications}
 \usage{
 parseOTBAlgorithms(gili = NULL)
 }
 \arguments{
-\item{gili}{Optional list returned by [linkOTB()]. If `NULL`, [linkOTB()] is called.}
+\item{gili}{Optional list returned by \code{\link[=linkOTB]{linkOTB()}}. If \code{NULL}, \code{\link[=linkOTB]{linkOTB()}} is called.}
 }
 \value{
 Character vector of application names.
 }
 \description{
-Linux/macOS: lists `otbapp_*.\{so,dylib,dll\}` under OTB_APPLICATION_PATH derived
+Linux/macOS: lists \verb{otbapp_*.\\\{so,dylib,dll\\\}} under OTB_APPLICATION_PATH derived
 from OTB root.
 }
-\details{
-Windows: lists wrappers `otbcli_<Algo>.\{ps1,bat,exe\}` in `gili$pathOTB` (binDir).
-#'
+\examples{
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
+
+  # Discovery returns application names; capabilities describe ONE application.
+  applications <- link2GI::parseOTBAlgorithms(otb)
+  print(grep("Edge|Dimensionality", applications, value = TRUE))
+  caps <- link2GI::otb_capabilities("DimensionalityReduction", otb)
+  spec <- link2GI::otb_args_spec("DimensionalityReduction", otb)
+  print(spec[, c("key", "mandatory", "has_default", "active", "required")])
+
+  required <- link2GI::otb_required("DimensionalityReduction", otb)
+  required_with_output <- link2GI::otb_required_with_output("DimensionalityReduction", otb)
+  optional <- link2GI::otb_optional("DimensionalityReduction", otb)
+  print(required)
+  print(required_with_output)
+  overview <- link2GI::otb_show("EdgeExtraction", otb)
+}
 }

@@ -1,25 +1,3 @@
-# Return normalized OTB parameter spec for an application
+# otb_args_spec
 
-Return normalized OTB parameter spec for an application
-
-## Usage
-
-``` r
-otb_args_spec(algo, gili = NULL)
-```
-
-## Arguments
-
-- algo:
-
-  Character. OTB application name.
-
-- gili:
-
-  Optional list returned by \[linkOTB()\]. If \`NULL\`, \[linkOTB()\] is
-  called.
-
-## Value
-
-data.frame with columns: key, type, mandatory, has_pixel, pixel_default,
-has_default, default, class, desc
+See [OTB introspection and command helpers](https://r-spatial.github.io/link2GI/reference/otb_api.html) for the current arguments, examples, and return values.

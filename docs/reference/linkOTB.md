@@ -34,7 +34,7 @@ linkOTB(
 
 - bin_OTB:
 
-  Optional. Path to the OTB \`bin/\` directory.
+  Optional. Path to the OTB `bin/` directory.
 
 - root_OTB:
 
@@ -64,3 +64,13 @@ linkOTB(
 ## Value
 
 A gili list describing the selected OTB installation.
+
+## Examples
+
+``` r
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin)) {
+  otb <- linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
+}
+```

@@ -12,7 +12,9 @@
 #' @details
 #' The functions in this family are **non-invasive**: they do not mutate `PATH`
 #' or global environment variables. They rely on a valid OTB descriptor as
-#' returned by [linkOTB()]. On Linux/macOS the implementation expects a working
+#' returned by [linkOTB()]. Introspection currently stops on Windows. The examples
+#' therefore run only on non-Windows systems with `LINK2GI_OTB_BIN` configured.
+#' On Linux/macOS the implementation expects a working
 #' launcher (`gili$launcher`) and uses an explicit environment map internally.
 #'
 #' The common command representation is a list where:
@@ -21,6 +23,16 @@
 #'   e.g. `cmd[["in"]]`, `cmd[["out"]]`, `cmd[["method"]]`.
 #' - values are character scalars, `NA_character_` (placeholder), or for pixel-typed
 #'   output parameters a character vector `c(path, pixel_type)`.
+#' - templates carry their parameter spec and automatic defaults in attributes;
+#'   these attributes are never passed to the CLI. A legacy list-valued `$help`
+#'   is also treated as metadata, while character-valued `help` remains a CLI key.
+#'
+#' The spec distinguishes OTB's `mandatory` declaration, `has_default`, and
+#' `required` (active mandatory parameters without defaults). Choice branches are
+#' inferred from selector keys and enumerated choices in help. Unknown branches
+#' are omitted from templates. At execution, active branches are recomputed from
+#' edited selector values. Unchanged automatic defaults in inactive branches are
+#' discarded; explicitly changed inactive parameters cause an error.
 #'
 #' @section Introspection:
 #' - [otb_capabilities()] returns the raw help text and a parsed parameter table.
@@ -36,5 +48,8 @@
 #' @seealso
 #' [linkOTB()], [runOTB()], [runOTB_isolated()]
 #'
+#' @md
+#' @example inst/examples/otb-introspection.R
+#' @example inst/examples/otb-pca.R
 #' @name otb_api
 NULL

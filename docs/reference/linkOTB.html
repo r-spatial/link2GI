@@ -81,7 +81,7 @@ This function is non-invasive: it does NOT modify PATH or ENV.</p>
 
 
 <dl><dt id="arg-bin-otb">bin_OTB<a class="anchor" aria-label="anchor" href="#arg-bin-otb"></a></dt>
-<dd><p>Optional. Path to the OTB `bin/` directory.</p></dd>
+<dd><p>Optional. Path to the OTB <code>bin/</code> directory.</p></dd>
 
 
 <dt id="arg-root-otb">root_OTB<a class="anchor" aria-label="anchor" href="#arg-root-otb"></a></dt>
@@ -113,6 +113,15 @@ This function is non-invasive: it does NOT modify PATH or ENV.</p>
     <p>A gili list describing the selected OTB installation.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">otb_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"LINK2GI_OTB_BIN"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">linkOTB</span><span class="op">(</span>bin_OTB <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">otb</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

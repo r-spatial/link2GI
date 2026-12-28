@@ -25,7 +25,7 @@ linkOTB(
 )
 }
 \arguments{
-\item{bin_OTB}{Optional. Path to the OTB `bin/` directory.}
+\item{bin_OTB}{Optional. Path to the OTB \verb{bin/} directory.}
 
 \item{root_OTB}{Optional. Path to the OTB installation root directory.}
 
@@ -48,4 +48,11 @@ No PATH mutation, no environment setup here.
 
 Dispatcher that selects the platform-specific OTB locator.
 This function is non-invasive: it does NOT modify PATH or ENV.
+}
+\examples{
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin)) {
+  otb <- linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
+}
 }

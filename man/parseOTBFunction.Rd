@@ -7,20 +7,46 @@
 parseOTBFunction(algo = NULL, gili = NULL)
 }
 \arguments{
-\item{algo}{Character. OTB application name (see [parseOTBAlgorithms()]).}
+\item{algo}{Character. OTB application name (see \code{\link[=parseOTBAlgorithms]{parseOTBAlgorithms()}}).}
 
-\item{gili}{Optional list returned by [linkOTB()]. If `NULL`, [linkOTB()] is called.}
+\item{gili}{Optional list returned by \code{\link[=linkOTB]{linkOTB()}}. If \code{NULL}, \code{\link[=linkOTB]{linkOTB()}} is called.}
 }
 \value{
 List (legacy format).
 }
 \description{
 Legacy convenience wrapper that returns a list containing:
-- first element: algo name
-- named entries: parameter defaults (if any) and "mandatory" markers
-- `$help`: per-parameter help text (if available)
+\itemize{
+\item first element: algo name
+\item named entries: parameter defaults (if any) and "mandatory" markers
+\item \verb{$help}: per-parameter help text (if available)
+}
 }
 \details{
 Under the hood this uses the NEW Self-describing API:
-[otb_capabilities()] and [otb_args_spec()].
+\code{\link[=otb_capabilities]{otb_capabilities()}} and \code{\link[=otb_args_spec]{otb_args_spec()}}.
+}
+\examples{
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
+  cmd <- link2GI::parseOTBFunction("EdgeExtraction", otb)
+
+  # $help remains available for inspection and is not passed to the CLI.
+  print(names(cmd$help))
+  cmd[["in"]] <- system.file("ex/elev.tif", package = "terra")
+  cmd$filter <- "touzi"
+  cmd$channel <- 1
+  cmd <- link2GI::otb_set_out(
+    cmd, otb, path = tempfile("legacy edge ", fileext = ".tif")
+  )
+  edge_result <- link2GI::runOTB(cmd, otb)
+  print(terra::nlyr(edge_result))
+
+  # The isolated runner returns paths, rather than a raster object.
+  edge_paths <- link2GI::runOTB_isolated(cmd, otb)
+  print(file.exists(edge_paths))
+}
 }

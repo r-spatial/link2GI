@@ -2,7 +2,7 @@
 % Please edit documentation in R/otb_run.R
 \name{runOTB}
 \alias{runOTB}
-\title{Run an OTB application (new workflow C)}
+\title{Run an OTB application}
 \usage{
 runOTB(
   otbCmdList,
@@ -16,36 +16,102 @@ runOTB(
 \item{otbCmdList}{List. OTB command list. The first element must be the
 algorithm name; remaining named elements are parameter keys/values.}
 
-\item{gili}{List. OTB installation descriptor as returned by [linkOTB()].
-If `NULL`, [linkOTB()] is called.}
+\item{gili}{List. OTB installation descriptor as returned by \code{\link[=linkOTB]{linkOTB()}}.
+If \code{NULL}, \code{\link[=linkOTB]{linkOTB()}} is called.}
 
-\item{retRaster}{Logical. If `TRUE`, return a `terra::SpatRaster` for the
-primary raster output (when detectable). If `FALSE`, return the output
-path(s) (character) or a status code depending on implementation.}
+\item{retRaster}{Logical. If \code{TRUE}, return a \code{terra::SpatRaster} for the
+primary raster output (when detectable). If \code{FALSE}, return the output
+path(s). When no output is detectable, return an invisible status code.}
 
-\item{retCommand}{Logical. If `TRUE`, do not execute; return the exact CLI
-command string that would be run.}
+\item{retCommand}{Logical. If \code{TRUE}, do not execute; return the exact CLI
+command string that would be run, including the explicit Unix environment.
+Missing required placeholders are permitted in previews.}
 
-\item{quiet}{Logical. If `TRUE`, suppress console output from OTB (best-effort).}
+\item{quiet}{Logical. If \code{TRUE}, suppress console output from OTB (best-effort).}
 }
 \value{
-Depending on `retCommand` / `retRaster`, returns either a command
-  string, a `terra::SpatRaster`, or a character vector/status describing the
-  produced output.
+Depending on \code{retCommand} / \code{retRaster}, returns either a command
+string, a \code{terra::SpatRaster}, or a character vector/status describing the
+produced output.
 }
 \description{
 Executes an Orfeo ToolBox application via the launcher/wrapper described by
-`gili` (typically returned by [linkOTB()]). This wrapper is non-invasive: it
+\code{gili} (typically returned by \code{\link[=linkOTB]{linkOTB()}}). This wrapper is non-invasive: it
 does not permanently modify PATH or the user environment.
 }
 \details{
 The command is provided as a list in "link2GI style":
-- `otbCmdList[[1]]` is the application name (e.g., `"DimensionalityReduction"`)
-- named elements are OTB parameter keys (without leading `-`)
+\itemize{
+\item \code{otbCmdList[[1]]} is the application name (e.g., \code{"DimensionalityReduction"})
+\item named elements are OTB parameter keys (without leading \code{-})
+}
 
 Parameter values can be:
-- a scalar character/numeric (converted to character)
-- `NA` / `NA_character_` to omit the parameter
-- for pixel-typed outputs: a character vector of length 2
-  `c("<path>", "<pixel_type>")` (e.g. `c("out.tif","float")`)
+\itemize{
+\item character/numeric values (converted to character), including vectors for lists
+\item logical values (serialized as \code{true} or \code{false})
+\item \code{NA} / \code{NA_character_} to omit the parameter
+\item for pixel-typed outputs: a character vector of length 2
+\code{c("<path>", "<pixel_type>")} (e.g. \code{c("out.tif","float")})
+}
+
+Templates from \code{\link[=otb_build_cmd]{otb_build_cmd()}} carry a parameter spec in attributes. Required
+values, choices, types and active branches are checked before execution. Legacy
+list-valued \verb{$help} is metadata and is never passed to OTB; unfilled legacy
+\code{"mandatory"} markers cause an error. Plain lists remain supported and receive
+structural validation; OTB validates their application-specific parameters.
+
+Nonzero exit status raises a \code{link2gi_process_error} containing \code{status},
+\code{stdout}, \code{stderr} and \code{command}. Output files are checked after successful
+execution. Console output requested with \code{quiet=FALSE} is printed after the
+process finishes.
+}
+\examples{
+# A command preview needs no installed OTB. This descriptor is for previews only.
+otb_preview <- list(
+  exist = TRUE,
+  launcher = "otbApplicationLauncherCommandLine",
+  otbCmd = "otbcli"
+)
+edge_cmd <- list(
+  "EdgeExtraction",
+  "in" = "input image.tif",
+  out = c("edge image.tif", "float"),
+  filter = "touzi"
+)
+edge_command <- link2GI::runOTB(edge_cmd, otb_preview, retCommand = TRUE)
+cat(edge_command, "\n")
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
+
+  # PCA needs multiple input bands to produce three components.
+  # Synthetic data keeps this example small and independent of downloads.
+  set.seed(42)
+  input <- terra::rast(nrows = 12, ncols = 12, nlyrs = 4)
+  terra::values(input) <- matrix(stats::runif(12 * 12 * 4), ncol = 4)
+  workdir <- tempfile("link2gi pca ")
+  dir.create(workdir)
+  infile <- file.path(workdir, "input image.tif")
+  terra::writeRaster(input, infile)
+
+  cmd <- link2GI::otb_build_cmd(
+    "DimensionalityReduction", otb, include_optional = "defaults"
+  )
+  cmd[["in"]] <- infile
+  cmd$method <- "pca"
+  cmd$nbcomp <- 3
+  cmd <- link2GI::otb_set_out(cmd, otb, path = file.path(workdir, "pca image.tif"))
+
+  # Store the full command, including the Unix environment, for inspection.
+  pca_command <- link2GI::runOTB(cmd, otb, retCommand = TRUE)
+  pca_result <- link2GI::runOTB(cmd, otb, retRaster = TRUE)
+  print(terra::nlyr(pca_result))
+
+  # Re-running with retRaster=FALSE returns the output path instead.
+  pca_paths <- link2GI::runOTB(cmd, otb, retRaster = FALSE)
+  print(basename(pca_paths))
+}
 }

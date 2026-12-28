@@ -185,6 +185,8 @@ gdal_append_ndjson <- function(file, record) {
 #' @param help_cache_dir Character. Directory for cached help texts (default: "gdal-help-cache" in tempdir()).
 #'
 #' @return A list (class "gdal_context") with resolved executables and env.
+#' @md
+#' @example inst/examples/gdal-workflow.R
 #' @export
 gdal_context <- function(binDir,
                          env = character(),
@@ -241,6 +243,8 @@ gdal_context <- function(binDir,
 #' @param help_cache_dir Directory for cached GDAL help output.
 #'
 #' @return An object of class `gdal_context`.
+#' @md
+#' @example inst/examples/gdal-workflow.R
 #' @export
 gdal_context_from_link <- function(gdal_link,
                                    env = character(),
@@ -260,12 +264,14 @@ gdal_context_from_link <- function(gdal_link,
 #' @param cmd Character. Utility name (e.g., "gdalwarp") or a full path.
 #' @param args Character vector of CLI args (tokens).
 #' @param wd Working directory (optional).
-#' @param timeout Timeout seconds (best-effort; no hard kill in base R).
+#' @param timeout Timeout in seconds, passed to `system2()`. `NULL` means no timeout.
 #' @param echo Logical. If TRUE, print the resolved command line.
 #' @param capture Logical. If TRUE, capture stdout/stderr.
 #' @param log Logical. If TRUE, append an NDJSON record to gdal$log_file.
 #'
 #' @return A list with status/stdout/stderr/call/meta.
+#' @md
+#' @example inst/examples/gdal-workflow.R
 #' @export
 run_gdal <- function(gdal,
                      cmd,
@@ -282,7 +288,7 @@ run_gdal <- function(gdal,
   # resolve executable
   exe_resolved <- cmd
   if (!file.exists(exe_resolved)) {
-    if (!is.null(gdal$exe[[cmd]]) && !is.na(gdal$exe[[cmd]])) {
+    if (cmd %in% names(gdal$exe) && !is.na(gdal$exe[[cmd]])) {
       exe_resolved <- gdal$exe[[cmd]]
     } else {
       # try binDir + cmd(+ext)
@@ -304,27 +310,12 @@ run_gdal <- function(gdal,
     message("GDAL CMD: ", shQuote(exe_resolved), " ", paste(shQuote(args), collapse = " "))
   }
   
-  stdout <- character()
-  stderr <- character()
-  status <- NA_integer_
-  
-  if (capture) {
-    # capture stdout; stderr via tempfile
-    errf <- tempfile("gdal-stderr-")
-    on.exit(unlink(errf), add = TRUE)
-    stdout <- tryCatch(
-      system2(exe_resolved, args = args, stdout = TRUE, stderr = errf, env = gdal$env),
-      error = function(e) { structure(character(), status = 1L) }
-    )
-    status <- attr(stdout, "status") %||% 0L
-    if (file.exists(errf)) {
-      stderr <- readLines(errf, warn = FALSE, encoding = "UTF-8")
-    }
-  } else {
-    status <- suppressWarnings(system2(exe_resolved, args = args, stdout = "", stderr = "", env = gdal$env))
-    stdout <- character()
-    stderr <- character()
-  }
+  process <- .cli_run(exe_resolved, args = args, env = gdal$env,
+                      echo_output = !capture,
+                      timeout = if (is.null(timeout)) 0 else timeout)
+  status <- process$status
+  stdout <- if (capture) process$stdout else character()
+  stderr <- if (capture) process$stderr else character()
   
   end_time <- Sys.time()
   
@@ -372,6 +363,8 @@ run_gdal <- function(gdal,
 #' @param log Logical. If TRUE, append fingerprint record to NDJSON (type="fingerprint").
 #'
 #' @return A list with version strings and formats.
+#' @md
+#' @example inst/examples/gdal-workflow.R
 #' @export
 gdal_fingerprint <- function(gdal, log = TRUE) {
   stopifnot(inherits(gdal, "gdal_context"))
@@ -410,6 +403,8 @@ gdal_fingerprint <- function(gdal, log = TRUE) {
 #' @param cmd Utility name, e.g. "gdalwarp".
 #'
 #' @return Character scalar (full help text).
+#' @md
+#' @example inst/examples/gdal-workflow.R
 #' @export
 gdal_help <- function(gdal, cmd) {
   stopifnot(inherits(gdal, "gdal_context"))
@@ -439,6 +434,8 @@ gdal_help <- function(gdal, cmd) {
 #' @param cmd Utility name, e.g. "gdalwarp".
 #'
 #' @return List with exe, usage, flags, args_template.
+#' @md
+#' @example inst/examples/gdal-workflow.R
 #' @export
 gdal_skeleton <- function(gdal, cmd) {
   stopifnot(inherits(gdal, "gdal_context"))
@@ -477,6 +474,8 @@ gdal_skeleton <- function(gdal, cmd) {
 #' @param positional Character. Additional positional args (e.g. input/output files).
 #'
 #' @return Character vector of CLI args.
+#' @md
+#' @example inst/examples/gdal-args.R
 #' @export
 gdal_build_args <- function(skel, opts = list(), positional = character()) {
   stopifnot(is.list(skel), !is.null(skel$cmd))

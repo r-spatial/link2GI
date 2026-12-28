@@ -68,7 +68,7 @@
                         <h4 data-toc-skip class="author">Chris
 Reudenbach</h4>
             
-            <h4 data-toc-skip class="date">2025-12-28</h4>
+            <h4 data-toc-skip class="date">2026-12-28</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/r-spatial/link2GI/blob/HEAD/vignettes/link2GI2.Rmd" class="external-link"><code>vignettes/link2GI2.Rmd</code></a></small>
       <div class="d-none name"><code>link2GI2.Rmd</code></div>
@@ -136,7 +136,7 @@ strings.</p>
 </h2>
 <p>In the past it was quite tedious to link the correct
 <code>SAGA GIS</code> version. Since version 1.x.x of <code>RSAGA</code>
-things are much better. The new <code><a href="https://rdrr.io/pkg/RSAGA/man/rsaga.env.html" class="external-link">RSAGA::rsaga.env()</a></code> function
+things are much better. The new <code>RSAGA::rsaga.env()</code> function
 is to get the first <code>RSAGA</code> version in the search path. It is
 also possible to pass the version number as shown below. Storing the
 result in appropriate variables will even allow you to easily switch
@@ -239,7 +239,7 @@ objects.</p>
 <span><span class="va">crs</span> <span class="op">=</span> <span class="fl">28992</span></span>
 <span><span class="co"># get data </span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">)</span> </span>
-<span><span class="va">meuse_sf</span> <span class="op">=</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html" class="external-link">st_as_sf</a></span><span class="op">(</span><span class="va">meuse</span>, coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="va">crs</span>, agr <span class="op">=</span> <span class="st">"constant"</span><span class="op">)</span></span>
+<span><span class="va">meuse_sf</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/sf/man/st_as_sf.html" class="external-link">st_as_sf</a></span><span class="op">(</span><span class="va">meuse</span>, coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="va">crs</span>, agr <span class="op">=</span> <span class="st">"constant"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Automatic search and find of GRASS binaries</span></span>
 <span><span class="co"># using the meuse sp data object for spatial referencing</span></span>
@@ -253,8 +253,8 @@ objects.</p>
 <span> <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">require</a></span><span class="op">(</span><span class="va"><a href="https://r-spatial.github.io/sf/" class="external-link">sf</a></span><span class="op">)</span></span>
 <span></span>
 <span> <span class="co"># get  data</span></span>
-<span> <span class="va">nc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_read.html" class="external-link">st_read</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"shape/nc.shp"</span>, package<span class="op">=</span><span class="st">"sf"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/crs.html" class="external-link">crs</a></span><span class="op">(</span><span class="va">nc</span><span class="op">)</span></span>
+<span> <span class="va">nc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/sf/man/st_read.html" class="external-link">st_read</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"shape/nc.shp"</span>, package<span class="op">=</span><span class="st">"sf"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/terra/man/crs.html" class="external-link">crs</a></span><span class="op">(</span><span class="va">nc</span><span class="op">)</span></span>
 <span> <span class="co"># Automatic search and find of GRASS binaries</span></span>
 <span> <span class="co"># using the nc sf data object for spatial referencing</span></span>
 <span> <span class="co"># This is the highly recommended linking procedure for on the fly jobs</span></span>
@@ -274,7 +274,7 @@ manually provided parameters.</p>
 <span>                          folders <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"project1/"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span> <span class="co"># get  data</span></span>
-<span> <span class="va">nc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_read.html" class="external-link">st_read</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"shape/nc.shp"</span>, package<span class="op">=</span><span class="st">"sf"</span><span class="op">)</span><span class="op">)</span></span>
+<span> <span class="va">nc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/sf/man/st_read.html" class="external-link">st_read</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"shape/nc.shp"</span>, package<span class="op">=</span><span class="st">"sf"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span> <span class="co"># CREATE and link to a permanent GRASS folder at "root_folder", location named "project1"</span></span>
 <span> <span class="fu"><a href="../reference/linkGRASS.html">linkGRASS</a></span><span class="op">(</span><span class="va">nc</span>, gisdbase <span class="op">=</span> <span class="va">root_folder</span>, location <span class="op">=</span> <span class="st">"project1"</span>, quiet <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -285,14 +285,14 @@ manually provided parameters.</p>
 <span></span>
 <span> <span class="co"># setting up GRASS manually with spatial parameters of the nc data</span></span>
 <span> <span class="va">epsg</span> <span class="op">=</span> <span class="fl">28992</span></span>
-<span> <span class="va">proj4_string</span> <span class="op">&lt;-</span> <span class="fu">sp</span><span class="fu">::</span><span class="fu"><a href="https://edzer.github.io/sp/reference/CRS-class.html" class="external-link">CRS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"+init=epsg:"</span>,<span class="va">epsg</span><span class="op">)</span><span class="op">)</span></span>
+<span> <span class="va">proj4_string</span> <span class="op">&lt;-</span> <span class="fu">sp</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/sp/man/CRS-class.html" class="external-link">CRS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"+init=epsg:"</span>,<span class="va">epsg</span><span class="op">)</span><span class="op">)</span></span>
 <span> </span>
 <span> <span class="fu"><a href="../reference/linkGRASS.html">linkGRASS</a></span><span class="op">(</span>spatial_params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">178605</span>,<span class="fl">329714</span>,<span class="fl">181390</span>,<span class="fl">333611</span>,<span class="va">proj4_string</span><span class="op">@</span><span class="va">projargs</span><span class="op">)</span>,epsg<span class="op">=</span><span class="va">epsg</span>,quiet <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span> <span class="co"># creating a GRASS gisdbase manually with spatial parameters of the nc data</span></span>
 <span> <span class="co"># additionally using a peramanent directory "root_folder" and the location "nc_spatial_params "</span></span>
 <span> <span class="va">epsg</span> <span class="op">=</span> <span class="fl">4267</span></span>
-<span> <span class="va">proj4_string</span> <span class="op">&lt;-</span> <span class="fu">sp</span><span class="fu">::</span><span class="fu"><a href="https://edzer.github.io/sp/reference/CRS-class.html" class="external-link">CRS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"+init=epsg:"</span>,<span class="va">epsg</span><span class="op">)</span><span class="op">)</span><span class="op">@</span><span class="va">projargs</span></span>
+<span> <span class="va">proj4_string</span> <span class="op">&lt;-</span> <span class="fu">sp</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/sp/man/CRS-class.html" class="external-link">CRS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"+init=epsg:"</span>,<span class="va">epsg</span><span class="op">)</span><span class="op">)</span><span class="op">@</span><span class="va">projargs</span></span>
 <span> <span class="fu"><a href="../reference/linkGRASS.html">linkGRASS</a></span><span class="op">(</span>gisdbase <span class="op">=</span> <span class="va">root_folder</span>,</span>
 <span>            location <span class="op">=</span> <span class="st">"nc_spatial_params"</span>,</span>
 <span>            spatial_params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">84.32385</span>, <span class="fl">33.88199</span>,<span class="op">-</span><span class="fl">75.45698</span>,<span class="fl">36.58965</span>,<span class="va">proj4_string</span><span class="op">)</span>,epsg <span class="op">=</span> <span class="va">epsg</span><span class="op">)</span></span></code></pre></div>
@@ -391,127 +391,143 @@ meuse data</p>
 <div class="section level2">
 <h2 id="a-typical-use-case-for-the-orfeo-toolbox-wrapper">A typical use case for the Orfeo Toolbox wrapper<a class="anchor" aria-label="anchor" href="#a-typical-use-case-for-the-orfeo-toolbox-wrapper"></a>
 </h2>
-<p>link2GI supports the use of the Orfeo Toolbox with a simple
-list-based wrapper function. Actually, two functions parse the module
-and function syntax dumps and generate a command list that can be easily
-modified with the necessary arguments. If you have installed it in a
-user home directory you need to adrees this:</p>
-<p>Usually you have to get the module list first:</p>
+<p>Set <code>LINK2GI_OTB_BIN</code> to the bin directory of your OTB
+installation. The following examples run on non-Windows systems when
+that variable is set. The current introspection API does not yet support
+Windows.</p>
+<p>The first script lists application names with
+<code><a href="../reference/parseOTBAlgorithms.html">parseOTBAlgorithms()</a></code>, then passes one explicit application
+name to <code><a href="../reference/otb_api.html">otb_capabilities()</a></code>. A capabilities call cannot
+replace application discovery.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># link to the installed OTB Linux HOME directory</span></span>
-<span><span class="va">otblink</span><span class="op">&lt;-</span><span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkOTB.html">linkOTB</a></span><span class="op">(</span>searchLocation <span class="op">=</span> <span class="st">"~/apps/"</span><span class="op">)</span>  </span>
+<code class="sourceCode R"><span><span class="co"># Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.</span></span>
+<span><span class="va">otb_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"LINK2GI_OTB_BIN"</span><span class="op">)</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">.Platform</span><span class="op">$</span><span class="va">OS.type</span> <span class="op">!=</span> <span class="st">"windows"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkOTB.html">linkOTB</a></span><span class="op">(</span>bin_OTB <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">otb</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># get the list of modules from the linked version</span></span>
-<span><span class="va">algo</span><span class="op">&lt;-</span><span class="fu"><a href="../reference/parseOTBAlgorithms.html">parseOTBAlgorithms</a></span><span class="op">(</span>gili <span class="op">=</span> <span class="va">otblink</span><span class="op">)</span></span>
+<span>  <span class="co"># Discovery returns application names; capabilities describe ONE application.</span></span>
+<span>  <span class="va">applications</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/parseOTBAlgorithms.html">parseOTBAlgorithms</a></span><span class="op">(</span><span class="va">otb</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"Edge|Dimensionality"</span>, <span class="va">applications</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">caps</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_capabilities</a></span><span class="op">(</span><span class="st">"DimensionalityReduction"</span>, <span class="va">otb</span><span class="op">)</span></span>
+<span>  <span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_args_spec</a></span><span class="op">(</span><span class="st">"DimensionalityReduction"</span>, <span class="va">otb</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">spec</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"key"</span>, <span class="st">"mandatory"</span>, <span class="st">"has_default"</span>, <span class="st">"active"</span>, <span class="st">"required"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">algo</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_capabilities</a></span><span class="op">(</span>gili <span class="op">=</span> <span class="va">otblink</span><span class="op">)</span></span></code></pre></div>
-<p>Based on the modules of the current version of `OTB’, you can then
-select the module(s) you want to use.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co">## for the example we use the edge detection, </span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## 1) Select an OTB algorithm by name pattern</span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## grep() returns *all* matching algorithm names as a character vector.</span></span>
-<span><span class="co">## This is intentional for exploration, but NOT valid for execution.</span></span>
-<span><span class="va">algoKeyword</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"edge"</span>, <span class="va">algo</span>, value <span class="op">=</span> <span class="cn">TRUE</span>, ignore.case <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## Inspect matches (important!)</span></span>
-<span><span class="va">algoKeyword</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">algoKeyword</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## 2) Select exactly ONE algorithm (mandatory)</span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## Explicitly pick one algorithm from the matches.</span></span>
-<span><span class="co">## This avoids ambiguity and guarantees a scalar character value.</span></span>
-<span><span class="va">algo</span> <span class="op">&lt;-</span> <span class="va">algoKeyword</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
-<span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## 3) Read OTB help text (capabilities)</span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## This parses the OTB -help output and returns the raw help text.</span></span>
-<span><span class="co">## This is the *authoritative source* for parameters.</span></span>
-<span><span class="va">caps</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_capabilities</a></span><span class="op">(</span>algo <span class="op">=</span> <span class="va">algo</span>, gili <span class="op">=</span> <span class="va">otblink</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## Print the help text to understand available parameters</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">caps</span><span class="op">$</span><span class="va">text</span>, collapse <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## 4) Parse parameters into a structured table</span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## otb_args_spec() converts the help text into a data.frame</span></span>
-<span><span class="co">## with keys, types, defaults, and mandatory flags.</span></span>
-<span><span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_args_spec</a></span><span class="op">(</span>algo <span class="op">=</span> <span class="va">algo</span>, gili <span class="op">=</span> <span class="va">otblink</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## Inspect the relevant parameter metadata</span></span>
-<span><span class="va">spec</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"key"</span>, <span class="st">"mandatory"</span>, <span class="st">"default"</span>, <span class="st">"class"</span><span class="op">)</span><span class="op">]</span></span>
-<span></span>
-<span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## 5) Build a command template with valid parameters only</span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## otb_build_cmd() creates a named list with:</span></span>
-<span><span class="co">## - required parameters</span></span>
-<span><span class="co">## - optional parameters with defaults (if requested)</span></span>
-<span><span class="co">## - no execution yet</span></span>
-<span><span class="va">cmd</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_build_cmd</a></span><span class="op">(</span></span>
-<span>  <span class="va">algo</span>,</span>
-<span>  gili             <span class="op">=</span> <span class="va">otblink</span>,</span>
-<span>  include_optional <span class="op">=</span> <span class="st">"defaults"</span>,</span>
-<span>  require_output   <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## Inspect the command structure</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">cmd</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## 6) Show the exact CLI command that WOULD be executed</span></span>
-<span><span class="co">## ------------------------------------------------------------</span></span>
-<span><span class="co">## retCommand = TRUE prints the full otbApplicationLauncherCommandLine call</span></span>
-<span><span class="co">## without running it. This is crucial for transparency and debugging.</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/runOTB.html">runOTB</a></span><span class="op">(</span><span class="va">cmd</span>, <span class="va">otblink</span>, retCommand <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
-<p>This is a minimal discovery workflow that queries the linked OTB
-installation and returns the full list of available applications. The
-result is a plain character vector, so you can filter it (e.g., with
-grep()) and then inspect parameters for a single application using the
-introspection helpers.</p>
+<span>  <span class="va">required</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_required</a></span><span class="op">(</span><span class="st">"DimensionalityReduction"</span>, <span class="va">otb</span><span class="op">)</span></span>
+<span>  <span class="va">required_with_output</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_required_with_output</a></span><span class="op">(</span><span class="st">"DimensionalityReduction"</span>, <span class="va">otb</span><span class="op">)</span></span>
+<span>  <span class="va">optional</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_optional</a></span><span class="op">(</span><span class="st">"DimensionalityReduction"</span>, <span class="va">otb</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">required</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">required_with_output</span><span class="op">)</span></span>
+<span>  <span class="va">overview</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_show</a></span><span class="op">(</span><span class="st">"EdgeExtraction"</span>, <span class="va">otb</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] "DimensionalityReduction"       "EdgeExtraction"               </span></span>
+<span><span class="co">## [3] "ImageDimensionalityReduction"  "TrainDimensionalityReduction" </span></span>
+<span><span class="co">## [5] "VectorDimensionalityReduction"</span></span>
+<span><span class="co">##                          key mandatory has_default active required</span></span>
+<span><span class="co">## 1                         in      TRUE       FALSE   TRUE     TRUE</span></span>
+<span><span class="co">## 2                        out     FALSE       FALSE   TRUE    FALSE</span></span>
+<span><span class="co">## 3                    rescale     FALSE        TRUE   TRUE    FALSE</span></span>
+<span><span class="co">## 4      rescale.minmax.outmin      TRUE        TRUE  FALSE    FALSE</span></span>
+<span><span class="co">## 5      rescale.minmax.outmax      TRUE        TRUE  FALSE    FALSE</span></span>
+<span><span class="co">## 6                     outinv     FALSE       FALSE   TRUE    FALSE</span></span>
+<span><span class="co">## 7                     method      TRUE        TRUE   TRUE    FALSE</span></span>
+<span><span class="co">## 8  method.pca.outeigenvalues     FALSE       FALSE   TRUE    FALSE</span></span>
+<span><span class="co">## 9          method.pca.whiten     FALSE        TRUE   TRUE    FALSE</span></span>
+<span><span class="co">## 10      method.napca.radiusx      TRUE        TRUE  FALSE    FALSE</span></span>
+<span><span class="co">## 11      method.napca.radiusy      TRUE        TRUE  FALSE    FALSE</span></span>
+<span><span class="co">## 12           method.ica.iter     FALSE        TRUE  FALSE    FALSE</span></span>
+<span><span class="co">## 13             method.ica.mu     FALSE        TRUE  FALSE    FALSE</span></span>
+<span><span class="co">## 14              method.ica.g      TRUE        TRUE  FALSE    FALSE</span></span>
+<span><span class="co">## 15                    nbcomp     FALSE        TRUE   TRUE    FALSE</span></span>
+<span><span class="co">## 16                 normalize      TRUE        TRUE   TRUE    FALSE</span></span>
+<span><span class="co">## 17                 outmatrix     FALSE       FALSE   TRUE    FALSE</span></span>
+<span><span class="co">## 18                        bv     FALSE       FALSE   TRUE    FALSE</span></span>
+<span><span class="co">## 19                       ram     FALSE        TRUE   TRUE    FALSE</span></span>
+<span><span class="co">## 20                  progress     FALSE        TRUE   TRUE    FALSE</span></span>
+<span><span class="co">## 21                      help     FALSE       FALSE   TRUE    FALSE</span></span>
+<span><span class="co">## [1] "in"</span></span>
+<span><span class="co">## [1] "in"  "out"</span></span>
+<span><span class="co">## </span></span>
+<span><span class="co">## [OTB] EdgeExtraction</span></span>
+<span><span class="co">## Help lines: 33</span></span>
+<span><span class="co">## Parameters parsed: 9</span></span>
+<span><span class="co">## </span></span>
+<span><span class="co">##                   key        type mandatory has_pixel pixel_default has_default</span></span>
+<span><span class="co">##                    in      string      TRUE     FALSE          &lt;NA&gt;       FALSE</span></span>
+<span><span class="co">##                   out      string      TRUE      TRUE         float       FALSE</span></span>
+<span><span class="co">##               channel       int32      TRUE     FALSE          &lt;NA&gt;        TRUE</span></span>
+<span><span class="co">##                filter      string      TRUE     FALSE          &lt;NA&gt;        TRUE</span></span>
+<span><span class="co">##  filter.touzi.xradius       int32      TRUE     FALSE          &lt;NA&gt;        TRUE</span></span>
+<span><span class="co">##  filter.touzi.yradius       int32      TRUE     FALSE          &lt;NA&gt;        TRUE</span></span>
+<span><span class="co">##                   ram       int32     FALSE     FALSE          &lt;NA&gt;        TRUE</span></span>
+<span><span class="co">##              progress     boolean     FALSE     FALSE          &lt;NA&gt;        TRUE</span></span>
+<span><span class="co">##                  help string list     FALSE     FALSE          &lt;NA&gt;       FALSE</span></span>
+<span><span class="co">##   default                 class</span></span>
+<span><span class="co">##      &lt;NA&gt;             mandatory</span></span>
+<span><span class="co">##      &lt;NA&gt;             mandatory</span></span>
+<span><span class="co">##         1             mandatory</span></span>
+<span><span class="co">##  gradient             mandatory</span></span>
+<span><span class="co">##         1             mandatory</span></span>
+<span><span class="co">##         1             mandatory</span></span>
+<span><span class="co">##       256 optional_with_default</span></span>
+<span><span class="co">##     false optional_with_default</span></span>
+<span><span class="co">##      &lt;NA&gt;              optional</span></span>
+<span><span class="co">##                                                                                                                                          desc</span></span>
+<span><span class="co">##                                                                                                                      Input Image  (mandatory)</span></span>
+<span><span class="co">##  Feature Output Image  [pixel=uint8/uint16/int16/uint32/int32/float/double/cint16/cint32/cfloat/cdouble] (default value is float) (mandatory)</span></span>
+<span><span class="co">##                                                                                             Selected Channel  (mandatory, default value is 1)</span></span>
+<span><span class="co">##                                                                    Edge feature [gradient/sobel/touzi] (mandatory, default value is gradient)</span></span>
+<span><span class="co">##                                                                                 X radius of the neighborhood  (mandatory, default value is 1)</span></span>
+<span><span class="co">##                                                                                 Y radius of the neighborhood  (mandatory, default value is 1)</span></span>
+<span><span class="co">##                                                                          Available RAM (MB)  (optional, off by default, default value is 256)</span></span>
+<span><span class="co">##                                                                                                                               Report progress</span></span>
+<span><span class="co">##                                                                             Display long help (empty list), or help for given parameters keys</span></span>
+<span><span class="co">##       choices branch parent active required</span></span>
+<span><span class="co">##                 &lt;NA&gt;   &lt;NA&gt;   TRUE     TRUE</span></span>
+<span><span class="co">##                 &lt;NA&gt;   &lt;NA&gt;   TRUE     TRUE</span></span>
+<span><span class="co">##                 &lt;NA&gt;   &lt;NA&gt;   TRUE    FALSE</span></span>
+<span><span class="co">##  gradient....   &lt;NA&gt;   &lt;NA&gt;   TRUE    FALSE</span></span>
+<span><span class="co">##                touzi filter  FALSE    FALSE</span></span>
+<span><span class="co">##                touzi filter  FALSE    FALSE</span></span>
+<span><span class="co">##                 &lt;NA&gt;   &lt;NA&gt;   TRUE    FALSE</span></span>
+<span><span class="co">##                 &lt;NA&gt;   &lt;NA&gt;   TRUE    FALSE</span></span>
+<span><span class="co">##                 &lt;NA&gt;   &lt;NA&gt;   TRUE    FALSE</span></span></code></pre>
+<p>The second script demonstrates edge extraction from the elevation
+raster shipped with <code>terra</code>. It fills the legacy command’s
+mandatory values and uses <code><a href="../reference/otb_api.html">otb_set_out()</a></code> to set an explicit
+output file. <code><a href="../reference/runOTB.html">runOTB()</a></code> returns a raster that can be plotted;
+<code><a href="../reference/runOTB_isolated.html">runOTB_isolated()</a></code> returns output paths.</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">require</a></span><span class="op">(</span><span class="va"><a href="https://github.com/r-spatial/link2GI/" class="external-link">link2GI</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">require</a></span><span class="op">(</span><span class="va"><a href="https://rspatial.org/" class="external-link">terra</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">require</a></span><span class="op">(</span><span class="va"><a href="https://github.com/timelyportfolio/listviewer" class="external-link">listviewer</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.</span></span>
+<span><span class="va">otb_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"LINK2GI_OTB_BIN"</span><span class="op">)</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">.Platform</span><span class="op">$</span><span class="va">OS.type</span> <span class="op">!=</span> <span class="st">"windows"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkOTB.html">linkOTB</a></span><span class="op">(</span>bin_OTB <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">otb</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">cmd</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/parseOTBFunction.html">parseOTBFunction</a></span><span class="op">(</span><span class="st">"EdgeExtraction"</span>, <span class="va">otb</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># 0) Link OTB</span></span>
-<span><span class="va">otblink</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkOTB.html">linkOTB</a></span><span class="op">(</span>searchLocation <span class="op">=</span> <span class="st">"~/apps/"</span><span class="op">)</span></span>
+<span>  <span class="co"># $help remains available for inspection and is not passed to the CLI.</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">cmd</span><span class="op">$</span><span class="va">help</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">cmd</span><span class="op">[[</span><span class="st">"in"</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"ex/elev.tif"</span>, package <span class="op">=</span> <span class="st">"terra"</span><span class="op">)</span></span>
+<span>  <span class="va">cmd</span><span class="op">$</span><span class="va">filter</span> <span class="op">&lt;-</span> <span class="st">"touzi"</span></span>
+<span>  <span class="va">cmd</span><span class="op">$</span><span class="va">channel</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
+<span>  <span class="va">cmd</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_set_out</a></span><span class="op">(</span></span>
+<span>    <span class="va">cmd</span>, <span class="va">otb</span>, path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"legacy edge "</span>, fileext <span class="op">=</span> <span class="st">".tif"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">edge_result</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/runOTB.html">runOTB</a></span><span class="op">(</span><span class="va">cmd</span>, <span class="va">otb</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/terra/man/dimensions.html" class="external-link">nlyr</a></span><span class="op">(</span><span class="va">edge_result</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">root_folder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">fn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"ex/elev.tif"</span>, package <span class="op">=</span> <span class="st">"terra"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 1) Choose the application (must be a single character scalar)</span></span>
-<span><span class="va">algoKeyword</span> <span class="op">&lt;-</span> <span class="st">"EdgeExtraction"</span></span>
-<span></span>
-<span><span class="co"># 2) Create a command template with valid keys (defaults included)</span></span>
-<span><span class="va">cmd</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_build_cmd</a></span><span class="op">(</span></span>
-<span>  algo            <span class="op">=</span> <span class="va">algoKeyword</span>,</span>
-<span>  gili            <span class="op">=</span> <span class="va">otblink</span>,</span>
-<span>  include_optional <span class="op">=</span> <span class="st">"defaults"</span>,</span>
-<span>  require_output   <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 3) Set mandatory arguments (same values as legacy example)</span></span>
-<span><span class="va">cmd</span><span class="op">[[</span><span class="st">"in"</span><span class="op">]</span><span class="op">]</span>      <span class="op">&lt;-</span> <span class="va">fn</span></span>
-<span><span class="va">cmd</span><span class="op">[[</span><span class="st">"filter"</span><span class="op">]</span><span class="op">]</span>  <span class="op">&lt;-</span> <span class="st">"touzi"</span></span>
-<span><span class="va">cmd</span><span class="op">[[</span><span class="st">"channel"</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"1"</span></span>
-<span></span>
-<span><span class="co"># 4) Set explicit on-disk output (recommended API: otb_set_out)</span></span>
-<span><span class="va">out_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">root_folder</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"out"</span>, <span class="va">cmd</span><span class="op">[[</span><span class="st">"filter"</span><span class="op">]</span><span class="op">]</span>, <span class="st">".tif"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">cmd</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/otb_api.html">otb_set_out</a></span><span class="op">(</span><span class="va">cmd</span>, gili <span class="op">=</span> <span class="va">otblink</span>, key <span class="op">=</span> <span class="st">"out"</span>, path <span class="op">=</span> <span class="va">out_file</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 5) Run the algorithm and read output as a raster</span></span>
-<span><span class="va">retStack</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/runOTB.html">runOTB</a></span><span class="op">(</span><span class="va">cmd</span>, gili <span class="op">=</span> <span class="va">otblink</span>, retRaster <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 8) Plot result</span></span>
-<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">retStack</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="co"># The isolated runner returns paths, rather than a raster object.</span></span>
+<span>  <span class="va">edge_paths</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/runOTB_isolated.html">runOTB_isolated</a></span><span class="op">(</span><span class="va">cmd</span>, <span class="va">otb</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">edge_paths</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] "in"                   "out"                  "channel"             </span></span>
+<span><span class="co">## [4] "filter"               "filter.touzi.xradius" "filter.touzi.yradius"</span></span>
+<span><span class="co">## [7] "ram"                  "progress"             "help"                </span></span>
+<span><span class="co">## [1] 1</span></span>
+<span><span class="co">## [1] TRUE</span></span></code></pre>
+<p>For the current command-builder API and a complete multiband PCA
+example, see <a href="link2GI4.html">OTB Wrapper in link2GI</a>. The
+same example scripts are exercised by the integration tests.</p>
 </div>
 <div class="section level2">
 <h2 id="usecases-presented-on-the-geostat-august-2018">Usecases presented on the GEOSTAT August 2018<a class="anchor" aria-label="anchor" href="#usecases-presented-on-the-geostat-august-2018"></a>

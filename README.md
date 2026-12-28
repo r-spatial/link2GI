@@ -54,10 +54,45 @@ Software](https://r-spatial.github.io/link2GI/articles/link2GI7.html).
 
 ### OTB CLI wrapper
 
-The OTB integration in `link2GI` has evolved from a basic command wrapper into
-a robust, Self-describing CLI interface. It now derives valid parameters directly
-from OTB’s CLI metadata, supports version-stable command construction, and
-enforces explicit, reproducible, on-disk outputs ([OTB Wrapper in link2GI](https://r-spatial.github.io/link2GI/articles/link2GI4.html)).
+The OTB helpers discover application names, parse one application's help, and
+build editable command lists. The parser-based workflow currently supports
+non-Windows systems; Windows introspection is not implemented yet.
+
+This command preview runs without installed OTB:
+
+<!-- example: otb-preview -->
+```r
+# A command preview needs no installed OTB. This descriptor is for previews only.
+otb_preview <- list(
+  exist = TRUE,
+  launcher = "otbApplicationLauncherCommandLine",
+  otbCmd = "otbcli"
+)
+edge_cmd <- list(
+  "EdgeExtraction",
+  "in" = "input image.tif",
+  out = c("edge image.tif", "float"),
+  filter = "touzi"
+)
+edge_command <- link2GI::runOTB(edge_cmd, otb_preview, retCommand = TRUE)
+cat(edge_command, "\n")
+```
+<!-- /example: otb-preview -->
+
+For execution, set `LINK2GI_OTB_BIN` to your OTB bin directory and follow the
+[complete four-band PCA and legacy examples](https://r-spatial.github.io/link2GI/articles/link2GI4.html).
+`parseOTBAlgorithms()` lists applications; `otb_capabilities()` requires one
+application name. `runOTB()` returns a raster or output paths and raises an error
+with diagnostics for failed processes. The examples are shared between the
+function help, articles, and integration tests.
+
+For the GDAL example, set `LINK2GI_GDAL_BIN` to a directory containing `gdalinfo`
+and `gdal_translate`. [The GDAL article](https://r-spatial.github.io/link2GI/articles/link2GI6.html)
+shows a complete translation, help inspection, fingerprint, and run log.
+
+To run the examples against local binaries during testing, set
+`LINK2GI_TEST_OTB_BIN` and `LINK2GI_TEST_GDAL_BIN` before running
+`testthat::test_local()`. Tests also check the unconfigured examples offline.
 
 
 ### Lightweight framework for reproducible projects
@@ -70,7 +105,7 @@ The function generates a minimal workflow skeleton
 (`main-control.R`, `pre-processing.R`, `processing.R`, `post-processing.R`)
 with YAML-based configuration files in `src/configs/`.
 All project-specific settings are centralized in
-`src/functions/000_settings.R`.  
+`src/functions/000_setup.R`.
 Project paths are exposed via a single `dirs` list, enabling simple,
 reproducible data handling.
 

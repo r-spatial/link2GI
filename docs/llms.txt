@@ -64,12 +64,51 @@ Workflows](https://r-spatial.github.io/link2GI/articles/link2GI6.html).
 
 ### OTB CLI wrapper
 
-The OTB integration in `link2GI` has evolved from a basic command
-wrapper into a robust, Self-describing CLI interface. It now derives
-valid parameters directly from OTB’s CLI metadata, supports
-version-stable command construction, and enforces explicit,
-reproducible, on-disk outputs ([OTB Wrapper in
-link2GI](https://r-spatial.github.io/link2GI/articles/link2GI4.html)).
+The OTB helpers discover application names, parse one application’s
+help, and build editable command lists. The parser-based workflow
+currently supports non-Windows systems; Windows introspection is not
+implemented yet.
+
+This command preview runs without installed OTB:
+
+``` r
+# A command preview needs no installed OTB. This descriptor is for previews only.
+otb_preview <- list(
+  exist = TRUE,
+  launcher = "otbApplicationLauncherCommandLine",
+  otbCmd = "otbcli"
+)
+edge_cmd <- list(
+  "EdgeExtraction",
+  "in" = "input image.tif",
+  out = c("edge image.tif", "float"),
+  filter = "touzi"
+)
+edge_command <- link2GI::runOTB(edge_cmd, otb_preview, retCommand = TRUE)
+cat(edge_command, "\n")
+```
+
+For execution, set `LINK2GI_OTB_BIN` to your OTB bin directory and
+follow the [complete four-band PCA and legacy
+examples](https://r-spatial.github.io/link2GI/articles/link2GI4.html).
+[`parseOTBAlgorithms()`](https://r-spatial.github.io/link2GI/reference/parseOTBAlgorithms.md)
+lists applications;
+[`otb_capabilities()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
+requires one application name.
+[`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md)
+returns a raster or output paths and raises an error with diagnostics
+for failed processes. The examples are shared between the function help,
+articles, and integration tests.
+
+For the GDAL example, set `LINK2GI_GDAL_BIN` to a directory containing
+`gdalinfo` and `gdal_translate`. [The GDAL
+article](https://r-spatial.github.io/link2GI/articles/link2GI6.html)
+shows a complete translation, help inspection, fingerprint, and run log.
+
+To run the examples against local binaries during testing, set
+`LINK2GI_TEST_OTB_BIN` and `LINK2GI_TEST_GDAL_BIN` before running
+[`testthat::test_local()`](https://rdrr.io/pkg/testthat/man/test_package.html).
+Tests also check the unconfigured examples offline.
 
 ### Lightweight framework for reproducible projects
 
@@ -83,9 +122,8 @@ consistent project startup.
 The function generates a minimal workflow skeleton (`main-control.R`,
 `pre-processing.R`, `processing.R`, `post-processing.R`) with YAML-based
 configuration files in `src/configs/`. All project-specific settings are
-centralized in `src/functions/000_settings.R`.  
-Project paths are exposed via a single `dirs` list, enabling simple,
-reproducible data handling.
+centralized in `src/functions/000_setup.R`. Project paths are exposed
+via a single `dirs` list, enabling simple, reproducible data handling.
 
 For details, see the article [Reproducible
 Projects](https://r-spatial.github.io/link2GI/articles/link2GI5.html).
@@ -107,47 +145,33 @@ configure paths, run).
 
 - [`createFolders()`](https://r-spatial.github.io/link2GI/reference/createFolders.md)
   : Compile folder list and create folders
-
 - [`findOTB()`](https://r-spatial.github.io/link2GI/reference/findOTB.md)
   : Locate Orfeo ToolBox (OTB) installations
-
 - [`gdal_build_args()`](https://r-spatial.github.io/link2GI/reference/gdal_build_args.md)
   : Assemble args from a skeleton and a named list
-
 - [`gdal_context()`](https://r-spatial.github.io/link2GI/reference/gdal_context.md)
   : Create a GDAL CLI context from linked binaries
-
 - [`gdal_context_from_link()`](https://r-spatial.github.io/link2GI/reference/gdal_context_from_link.md)
   : Create a GDAL context from linkGDAL()
-
 - [`gdal_fingerprint()`](https://r-spatial.github.io/link2GI/reference/gdal_fingerprint.md)
   : Collect a GDAL capability fingerprint for a context
-
 - [`gdal_help()`](https://r-spatial.github.io/link2GI/reference/gdal_help.md)
   : Get and cache "–help" output for a GDAL command
-
 - [`gdal_skeleton()`](https://r-spatial.github.io/link2GI/reference/gdal_skeleton.md)
   : Build a minimal CLI skeleton from "–help"
-
 - [`gvec2sf()`](https://r-spatial.github.io/link2GI/reference/gvec2sf.md)
   : Converts from an existing \`GRASS\` environment an arbitrary vector
   dataset into a sf object
-
 - [`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
   : Simple creation and reproduction of an efficient project environment
-
 - [`linkGDAL()`](https://r-spatial.github.io/link2GI/reference/linkGDAL.md)
   : Locate and set up 'GDAL' API bindings
-
 - [`linkGRASS()`](https://r-spatial.github.io/link2GI/reference/linkGRASS.md)
   : Locate and set up GRASS GIS API bindings
-
 - [`linkOTB()`](https://r-spatial.github.io/link2GI/reference/linkOTB.md)
   : Locate and describe Orfeo ToolBox (OTB) API bindings
-
 - [`loadEnvi()`](https://r-spatial.github.io/link2GI/reference/loadEnvi.md)
   : Load data from rds format and associated yaml metadata file.
-
 - [`otb_capabilities()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
   [`otb_args_spec()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
   [`otb_required()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
@@ -157,40 +181,25 @@ configure paths, run).
   [`otb_show()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
   [`otb_set_out()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
   : Orfeo ToolBox (OTB) helpers: introspection and command construction
-
 - [`parseOTBAlgorithms()`](https://r-spatial.github.io/link2GI/reference/parseOTBAlgorithms.md)
-  :
-
-  Linux/macOS: lists plugin libs `otbapp_*.so`, `otbapp_*.dylib`,
-  `otbapp_*.dll` Windows: lists wrappers `otbcli_<Algo>.ps1`,
-  `otbcli_<Algo>.bat`, `otbcli_<Algo>.exe`\# Retrieve available OTB
-  applications
-
+  : Retrieve available OTB applications
 - [`parseOTBFunction()`](https://r-spatial.github.io/link2GI/reference/parseOTBFunction.md)
   : Retrieve the argument list from an OTB application
-
 - [`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md)
-  : Run an OTB application (new workflow C)
-
+  : Run an OTB application
 - [`runOTB_isolated()`](https://r-spatial.github.io/link2GI/reference/runOTB_isolated.md)
   : Execute an OTB application in an isolated OTB environment (mainly
   Windows)
-
 - [`run_gdal()`](https://r-spatial.github.io/link2GI/reference/run_gdal.md)
   : Run a GDAL utility deterministically
-
 - [`saveEnvi()`](https://r-spatial.github.io/link2GI/reference/saveEnvi.md)
   : Saves data in rds format and adds a yaml metadata file.
-
 - [`searchOTBW()`](https://r-spatial.github.io/link2GI/reference/searchOTBW.md)
   : Search for OTB installations on Windows (bounded, cmd-free)
-
 - [`setupProj()`](https://r-spatial.github.io/link2GI/reference/setupProj.md)
   : Setup project folder structure
-
 - [`setup_default()`](https://r-spatial.github.io/link2GI/reference/setup_default.md)
   : Define working environment default settings
-
 - [`sf2gvec()`](https://r-spatial.github.io/link2GI/reference/sf2gvec.md)
   : Write sf object directly to \`GRASS\` vector utilising an existing
   or creating a new GRASS environment

@@ -1,3 +1,17 @@
+## link2GI 0.7-4 (development)
+
+### Examples and documentation
+- Share executable OTB/GDAL examples between function help, articles, and tests.
+- Replace invalid discovery and single-band PCA examples; document actual return values and platform limits.
+- Test the generated help examples and real documented workflows with configured CLI binaries.
+
+### Bug fixes
+- Activate the package testthat entry point and add offline OTB help fixtures and opt-in OTB integration tests.
+- Normalize legacy and current OTB commands without forwarding help metadata or mandatory markers.
+- Preserve literal process arguments and explicit environments in OTB and GDAL calls; retain process diagnostics.
+- Restore OTB raster/path returns, required-value checks, and nonzero-exit errors.
+- Distinguish mandatory declarations, defaults, and active choice branches when parsing OTB help and building commands.
+
 ## link2GI 0.7-3
 
 ### Changes

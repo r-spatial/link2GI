@@ -15,7 +15,7 @@ testthat::test_that("runOTB() enforces basic command-list contract", {
   
   testthat::expect_error(
     link2GI::runOTB(list(1, 2, 3), gili = gili, retCommand = TRUE),
-    regexp = NA
+    regexp = "algorithm"
   )
 })
 
@@ -23,7 +23,7 @@ testthat::test_that("runOTB() fails clearly when gili is invalid", {
   cmd <- list("DimensionalityReduction", `in` = "in.tif", out = "out.tif")
   
   testthat::expect_error(
-    link2GI::runOTB(cmd, gili = NULL, retCommand = TRUE),
+    link2GI::runOTB(cmd, gili = list(exist = FALSE), retCommand = TRUE),
     "No valid OTB installation found",
     fixed = TRUE
   )

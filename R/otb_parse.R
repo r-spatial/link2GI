@@ -57,7 +57,7 @@
     rest    <- trimws(x[6])
     
     has_pixel <- identical(bracket, "[pixel]")
-    mandatory <- grepl("\\(mandatory\\)", rest)
+    mandatory <- grepl("\\(mandatory\\s*[,)]", rest)
     
     def <- NA_character_
     if (grepl("default value is", rest, fixed = TRUE)) {
@@ -91,6 +91,84 @@
   df
 }
 
+# Keep the OTB declaration (mandatory) separate from the values a caller still
+# has to supply (required). Choice parents can themselves be conditional.
+.otb_spec_from_params <- function(df) {
+  if (!is.data.frame(df) || !nrow(df)) {
+    stop("OTB help could not be parsed: no parameters found.", call. = FALSE)
+  }
+  if (anyDuplicated(df$key)) stop("OTB help contains duplicate parameter keys.", call. = FALSE)
+  default <- df$default
+  default[!is.na(default) & default %in% c("", "<NA>")] <- NA_character_
+  if ("progress" %in% df$key) {
+    i <- match("progress", df$key)
+    if (is.na(default[i])) default[i] <- "false"
+  }
+  mandatory <- df$mandatory | df$missing
+  has_default <- !is.na(default)
+  spec <- data.frame(
+    key = df$key, type = df$type, mandatory = mandatory,
+    has_pixel = df$has_pixel, pixel_default = df$pixel_default,
+    has_default = has_default, default = default,
+    class = ifelse(mandatory, "mandatory",
+                   ifelse(has_default, "optional_with_default", "optional")),
+    desc = df$desc, stringsAsFactors = FALSE
+  )
+  spec$choices <- I(lapply(spec$desc, function(desc) {
+    pattern <- "\\[[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+\\]"
+    hit <- regmatches(desc, regexpr(pattern, desc))
+    if (!length(hit)) return(character())
+    strsplit(sub("\\]$", "", sub("^\\[", "", hit)), "/", fixed = TRUE)[[1]]
+  }))
+  spec$parent <- spec$branch <- rep(NA_character_, nrow(spec))
+  has_children <- vapply(spec$key, function(k) any(startsWith(spec$key, paste0(k, "."))), logical(1))
+  selectors <- which(lengths(spec$choices) > 0L | (spec$type == "string" & has_children))
+  for (i in seq_len(nrow(spec))) {
+    candidates <- selectors[startsWith(spec$key[i], paste0(spec$key[selectors], "."))]
+    candidates <- candidates[order(nchar(spec$key[candidates]), decreasing = TRUE)]
+    for (j in candidates) {
+      branch <- strsplit(substring(spec$key[i], nchar(spec$key[j]) + 2L), ".", fixed = TRUE)[[1]][1]
+      if (!length(spec$choices[[j]]) || branch %in% spec$choices[[j]]) {
+        spec$parent[i] <- spec$key[j]
+        spec$branch[i] <- branch
+        break
+      }
+    }
+  }
+  spec$active <- .otb_spec_active(spec)
+  spec$required <- spec$mandatory & !spec$has_default & spec$active %in% TRUE
+  spec
+}
+
+.otb_spec_active <- function(spec, values = list()) {
+  active <- rep(NA, nrow(spec))
+  # A choice parent is always shorter than its descendants.
+  for (i in order(nchar(spec$key))) {
+    parent <- spec$parent[i]
+    if (is.na(parent)) {
+      active[i] <- TRUE
+      next
+    }
+    j <- match(parent, spec$key)
+    selected <- values[[parent]]
+    if (is.null(selected) || !length(selected) || all(is.na(selected))) selected <- spec$default[j]
+    if (identical(active[j], FALSE)) {
+      active[i] <- FALSE
+    } else if (is.na(active[j]) || length(selected) != 1L || is.na(selected)) {
+      active[i] <- NA
+    } else {
+      active[i] <- identical(as.character(selected), spec$branch[i])
+    }
+  }
+  active
+}
+
+.otb_output_keys <- function(spec) {
+  common <- c("out", "io.out", "out.xml", "outxml", "mode.vector.out")
+  keys <- union(intersect(common, spec$key), spec$key[spec$has_pixel])
+  keys[spec$active[match(keys, spec$key)] %in% TRUE]
+}
+
 # ------------------------ exported: capabilities ------------------------------
 
 #' Retrieve OTB application capabilities (help text + parsed parameters)
@@ -108,11 +186,12 @@
 #' - `params`: data.frame parsed from the `Parameters:` block.
 #' - `param_help`: `NULL` or named list of character vectors (per-parameter help).
 #'
+#' @md
 #' @rdname otb_api
 #' @export
 otb_capabilities <- function(algo, gili = NULL, include_param_help = FALSE)  {
   
-  if (!is.character(algo) || length(algo) != 1L || !nzchar(algo)) {
+  if (!is.character(algo) || length(algo) != 1L || is.na(algo) || !nzchar(algo)) {
     stop("`algo` must be a non-empty character scalar.")
   }
   if (is.null(gili)) gili <- link2GI::linkOTB()
@@ -128,6 +207,10 @@ otb_capabilities <- function(algo, gili = NULL, include_param_help = FALSE)  {
   
   txt <- .otb_help_text(gili, algo)
   params <- .otb_parse_parameters_block(txt)
+  if (!nrow(params)) {
+    stop("OTB help could not be parsed for '", algo, "': no parameters found.\n",
+         paste(utils::head(txt, 10L), collapse = "\n"), call. = FALSE)
+  }
   
   help_list <- NULL
   if (isTRUE(include_param_help) && nrow(params)) {
@@ -155,79 +238,38 @@ otb_capabilities <- function(algo, gili = NULL, include_param_help = FALSE)  {
 #'
 #' @return A data.frame with (at least) the columns:
 #' `key`, `type`, `mandatory`, `has_pixel`, `pixel_default`, `has_default`,
-#' `default`, `class`, `desc`.
+#' `default`, `class`, `desc`, `choices`, `parent`, `branch`, `active`, `required`.
+#' `mandatory` records OTB's declaration; `required` identifies active parameters
+#' without defaults. `active` reflects the default choices and can be `NA` if a
+#' parent choice is unknown.
 #'
+#' @md
 #' @rdname otb_api
 #' @export
 otb_args_spec <- function(algo, gili = NULL){
   
   caps <- otb_capabilities(algo, gili, include_param_help = FALSE)
-  df <- caps$params
-  
-  if (!is.data.frame(df) || !nrow(df)) {
-    return(data.frame(
-      key = character(0),
-      type = character(0),
-      mandatory = logical(0),
-      has_pixel = logical(0),
-      pixel_default = character(0),
-      has_default = logical(0),
-      default = character(0),
-      class = character(0),
-      desc = character(0),
-      stringsAsFactors = FALSE
-    ))
-  }
-  
-  mandatory <- as.logical(df$mandatory) | as.logical(df$missing)
-  
-  default <- df$default
-  default[default == "" | default == "<NA>"] <- NA_character_
-  
-  if ("progress" %in% df$key) {
-    i <- which(df$key == "progress")[1]
-    if (is.na(default[i])) default[i] <- "false"
-  }
-  
-  has_default <- !is.na(default)
-  
-  class <- ifelse(mandatory, "mandatory",
-                  ifelse(has_default, "optional_with_default", "optional"))
-  
-  out <- data.frame(
-    key = df$key,
-    type = df$type,
-    mandatory = mandatory,
-    has_pixel = df$has_pixel,
-    pixel_default = df$pixel_default,
-    has_default = has_default,
-    default = default,
-    class = class,
-    desc = df$desc,
-    stringsAsFactors = FALSE
-  )
-  
-  rownames(out) <- NULL
-  out
+  .otb_spec_from_params(caps$params)
 }
 
 # ------------------------ exported: required/optional/build/set_out/show ------
 
-#' List mandatory parameter keys
+#' List active parameter keys that require a value
 #'
 #' Convenience accessor based on [otb_args_spec()].
 #'
 #' @param algo Character scalar. OTB application name.
 #' @param gili Optional list from [linkOTB()].
 #'
-#' @return Character vector of mandatory parameter keys.
+#' @return Character vector of active mandatory keys without defaults.
 #'
+#' @md
 #' @rdname otb_api
 #' @export
 otb_required <- function(algo, gili = NULL)  {
   spec <- otb_args_spec(algo, gili)
   if (!is.data.frame(spec) || !nrow(spec)) return(character(0))
-  spec$key[which(spec$mandatory)]
+  spec$key[spec$required]
 }
 
 #' List mandatory parameter keys, optionally enforcing an output parameter
@@ -241,17 +283,17 @@ otb_required <- function(algo, gili = NULL)  {
 #'
 #' @return Character vector of required parameter keys (including output if enforced).
 #'
+#' @md
 #' @rdname otb_api
 #' @export
 otb_required_with_output <- function(algo, gili = NULL, enforce_output = TRUE){
   spec <- otb_args_spec(algo, gili)
   if (!is.data.frame(spec) || !nrow(spec)) return(character(0))
   
-  req <- spec$key[which(spec$mandatory)]
+  req <- spec$key[spec$required]
   
   if (isTRUE(enforce_output)) {
-    out_candidates <- c("out", "io.out", "out.xml", "outxml", "mode.vector.out")
-    out_present <- intersect(out_candidates, spec$key)
+    out_present <- .otb_output_keys(spec)
     if (length(out_present)) req <- union(req, out_present[1])
   }
   
@@ -270,12 +312,13 @@ otb_required_with_output <- function(algo, gili = NULL, enforce_output = TRUE){
 #'
 #' @return Named list of optional parameters.
 #'
+#' @md
 #' @rdname otb_api
 #' @export
 otb_optional <- function(algo, gili = NULL, with_defaults = TRUE){
   spec <- otb_args_spec(algo, gili)
   
-  opt <- spec[!spec$mandatory, , drop = FALSE]
+  opt <- spec[!spec$mandatory & spec$active %in% TRUE, , drop = FALSE]
   out <- stats::setNames(vector("list", nrow(opt)), opt$key)
   
   if (!nrow(opt)) return(out)
@@ -292,8 +335,12 @@ otb_optional <- function(algo, gili = NULL, with_defaults = TRUE){
 #' Build a command template for an OTB application
 #'
 #' Creates a command list suitable for [runOTB()], with mandatory parameters
-#' always present as `NA_character_` placeholders. Optional parameters can be
-#' omitted, filled with defaults, or included as `NA_character_`.
+#' in active choice branches present as `NA_character_` placeholders. In
+#' `"defaults"` mode, mandatory parameters with defaults use those defaults and
+#' optional parameters are included only when they have defaults. `"all_na"`
+#' includes every active optional parameter as a placeholder.
+#' The list carries an `otb_spec` attribute used by [runOTB()] to validate values
+#' and re-evaluate choice branches after edits.
 #'
 #' @param algo Character scalar. OTB application name.
 #' @param gili Optional list from [linkOTB()].
@@ -303,6 +350,7 @@ otb_optional <- function(algo, gili = NULL, with_defaults = TRUE){
 #'
 #' @return A command list with `cmd[[1]] == algo` and named entries for parameters.
 #'
+#' @md
 #' @rdname otb_api
 #' @export
 otb_build_cmd <- function(algo, gili = NULL,
@@ -311,73 +359,28 @@ otb_build_cmd <- function(algo, gili = NULL,
   include_optional <- match.arg(include_optional)
   
   spec <- otb_args_spec(algo, gili)
-  cmd  <- list(algo)
-  
-  # --- mandatory keys (always present as NA placeholders) ---------------------
-  req <- spec$key[isTRUE(spec$mandatory)]
-  for (k in req) cmd[[k]] <- NA_character_
-  
-  # --- ensure an output key placeholder exists (best-effort) -----------------
-  if (isTRUE(require_output)) {
-    out_candidates <- c("out", "io.out", "out.xml", "outxml", "mode.vector.out")
-    out_present <- intersect(out_candidates, spec$key)
-    if (length(out_present)) {
-      k <- out_present[1]
-      if (is.null(cmd[[k]])) cmd[[k]] <- NA_character_
-    }
+  .otb_cmd_from_spec(algo, spec, include_optional, require_output)
+}
+
+.otb_cmd_from_spec <- function(algo, spec, include_optional, require_output) {
+  cmd <- list(algo)
+  include <- spec$mandatory
+  if (include_optional == "defaults") include <- include | spec$has_default
+  if (include_optional == "all_na") include[] <- TRUE
+  include <- include & spec$active %in% TRUE
+  defaults <- list()
+  for (i in which(include)) {
+    k <- spec$key[i]
+    value <- if (include_optional == "defaults" && spec$has_default[i]) spec$default[i] else NA_character_
+    cmd[[k]] <- value
+    if (!is.na(value)) defaults[[k]] <- value
   }
-  
-  if (include_optional == "none") return(cmd)
-  
-  opt <- spec[!isTRUE(spec$mandatory), , drop = FALSE]
-  if (!nrow(opt)) return(cmd)
-  
-  # --- method-aware filtering ------------------------------------------------
-  # If the app exposes a "method" key and also has method.<name>.* subkeys,
-  # only include the subkeys for the selected method (default or user-set).
-  method_key_present <- "method" %in% spec$key
-  has_method_subkeys <- any(grepl("^method\\.[^.]+\\.", spec$key))
-  
-  selected_method <- NA_character_
-  if (method_key_present) {
-    # default from spec if present, otherwise keep NA (then we won't filter)
-    mrow <- spec[spec$key == "method", , drop = FALSE]
-    if (nrow(mrow) == 1L) {
-      if (!is.na(mrow$default) && nzchar(mrow$default)) {
-        selected_method <- as.character(mrow$default)
-      }
-    }
-  }
-  
-  allowed_method_prefix <- if (!is.na(selected_method) && nzchar(selected_method)) {
-    paste0("method.", selected_method, ".")
-  } else {
-    NA_character_
-  }
-  
-  for (i in seq_len(nrow(opt))) {
-    k <- opt$key[i]
-    if (!is.null(cmd[[k]])) next
-    
-    # Skip method.* subtrees that do not match the selected method
-    if (method_key_present && has_method_subkeys && grepl("^method\\.", k)) {
-      if (identical(k, "method")) {
-        # keep "method" itself (will get default/NA below)
-      } else {
-        if (is.na(allowed_method_prefix) || !startsWith(k, allowed_method_prefix)) {
-          next
-        }
-      }
-    }
-    
-    if (include_optional == "defaults") {
-      d <- opt$default[i]
-      cmd[[k]] <- if (!is.na(d)) as.character(d) else NA_character_
-    } else {
-      cmd[[k]] <- NA_character_
-    }
-  }
-  
+  output <- if (isTRUE(require_output)) utils::head(.otb_output_keys(spec), 1L) else character()
+  for (k in output) if (is.null(cmd[[k]])) cmd[[k]] <- NA_character_
+  attr(cmd, "otb_spec") <- spec
+  attr(cmd, "otb_algo") <- algo
+  attr(cmd, "otb_auto_defaults") <- defaults
+  attr(cmd, "otb_required_output") <- output
   cmd
 }
 
@@ -392,6 +395,7 @@ otb_build_cmd <- function(algo, gili = NULL,
 #'
 #' @return Invisibly returns a list with components `caps` and `spec`.
 #'
+#' @md
 #' @rdname otb_api
 #' @export
 otb_show <- function(algo, gili = NULL){
@@ -430,6 +434,7 @@ otb_show <- function(algo, gili = NULL){
 #'
 #' @return The modified command list.
 #'
+#' @md
 #' @rdname otb_api
 #' @export
 otb_set_out <- function(cmd, gili = NULL, key = "out", path,
@@ -438,19 +443,31 @@ otb_set_out <- function(cmd, gili = NULL, key = "out", path,
                         create_dir = TRUE)  {
   
   if (!is.list(cmd) || !length(cmd)) stop("`cmd` must be a non-empty list.")
-  if (!is.character(key) || length(key) != 1 || !nzchar(key)) stop("`key` must be a non-empty character scalar.")
-  if (!is.character(path) || length(path) != 1 || !nzchar(path)) stop("`path` must be a non-empty character scalar.")
+  if (!is.character(key) || length(key) != 1 || is.na(key) || !nzchar(key)) stop("`key` must be a non-empty character scalar.")
+  if (!is.character(path) || length(path) != 1 || is.na(path) || !nzchar(path)) stop("`path` must be a non-empty character scalar.")
   
   algo <- cmd[[1]]
-  if (!is.character(algo) || length(algo) != 1 || !nzchar(algo)) {
+  if (!is.character(algo) || length(algo) != 1 || is.na(algo) || !nzchar(algo)) {
     stop("`cmd[[1]]` must be the OTB algorithm name (character scalar).")
   }
   
-  if (is.null(gili)) gili <- link2GI::linkOTB()
-  if (is.null(gili) || !isTRUE(gili$exist)) stop("No valid OTB installation found (gili$exist is FALSE).")
-  
   if (!(key %in% names(cmd))) {
     stop("[otb_set_out] Output key not present in command: ", key)
+  }
+  spec <- attr(cmd, "otb_spec", exact = TRUE)
+  if (is.null(spec)) spec <- otb_args_spec(algo, gili)
+  i <- match(key, spec$key)
+  if (is.na(i)) stop("[otb_set_out] Output key not present in spec: ", key)
+  if (!isTRUE(spec$has_pixel[i]) && !key %in% .otb_output_keys(spec)) {
+    stop("[otb_set_out] Parameter is not a recognized output: ", key)
+  }
+  if (!is.null(pixel_type) && (!is.character(pixel_type) || length(pixel_type) != 1L || is.na(pixel_type))) {
+    stop("`pixel_type` must be a character scalar.", call. = FALSE)
+  }
+  if (isTRUE(spec$has_pixel[i])) {
+    if (is.null(pixel_type) || !nzchar(pixel_type)) pixel_type <- spec$pixel_default[i]
+    if (is.na(pixel_type) || !nzchar(pixel_type)) pixel_type <- "float"
+    .otb_validate_value(key, c(path, pixel_type), spec[i, , drop = FALSE])
   }
   
   out_path <- normalizePath(path, mustWork = FALSE)
@@ -465,21 +482,9 @@ otb_set_out <- function(cmd, gili = NULL, key = "out", path,
     stop("Output file exists and overwrite=FALSE: ", out_path)
   }
   
-  spec <- otb_args_spec(algo, gili)
-  
-  i <- which(spec$key == key)
-  if (!length(i)) stop("[otb_set_out] Output key not present in spec: ", key)
-  i <- i[1]
-  
-  has_pixel <- isTRUE(spec$has_pixel[i])
-  
-  if (has_pixel) {
-    pt <- pixel_type
-    if (is.null(pt) || !nzchar(pt)) {
-      pt <- spec$pixel_default[i]
-      if (is.na(pt) || !nzchar(pt)) pt <- "float"
-    }
-    cmd[[key]] <- c(out_path, pt)
+  out_path <- file.path(normalizePath(dirp, mustWork = TRUE), basename(out_path))
+  if (isTRUE(spec$has_pixel[i])) {
+    cmd[[key]] <- c(out_path, pixel_type)
   } else {
     cmd[[key]] <- out_path
   }

@@ -1,24 +1,3 @@
-# Print a quick console view of an OTB application's parameters
+# otb_show
 
-Print a quick console view of an OTB application's parameters
-
-## Usage
-
-``` r
-otb_show(algo, gili = NULL)
-```
-
-## Arguments
-
-- algo:
-
-  Character. OTB application name.
-
-- gili:
-
-  Optional list returned by \[linkOTB()\]. If \`NULL\`, \[linkOTB()\] is
-  called.
-
-## Value
-
-Invisibly list(caps=..., spec=...)
+See [OTB introspection and command helpers](https://r-spatial.github.io/link2GI/reference/otb_api.html) for the current arguments, examples, and return values.

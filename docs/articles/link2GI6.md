@@ -1,241 +1,133 @@
 # A Deterministic GDAL CLI Context for Reproducible Workflows
 
-## Motivation
+The GDAL CLI helpers use the external executables from a selected
+directory. Their versions can differ from GDAL libraries linked into
+`sf` or `terra`. The examples below are also included in the function
+help pages and executed by the documentation tests. They use the
+elevation raster shipped with `terra`.
 
-GDAL is available in R through high-level packages such as **sf** and
-**terra**, and through wrapper packages like **gdalUtilities**. These
-approaches work well for many use cases, but they share a fundamental
-limitation:
+## Arguments remain literal tokens
 
-> **They bind against a specific GDAL build, not necessarily the GDAL
-> binaries actually used on the system.**
-
-In practice, this leads to several recurring problems:
-
-- Different GDAL versions on different machines
-- Mismatch between linked libraries and CLI binaries
-- Silent changes in available drivers, options, or defaults
-- Poor traceability of *what actually ran* in batch or HPC contexts
-
-The goal of the `link2GI` GDAL context is **not** to replace existing
-packages, but to **expose and control the system GDAL CLI
-deterministically**.
-
-------------------------------------------------------------------------
-
-## Design Goals
-
-The GDAL context introduced here follows a small set of strict
-principles:
-
-1.  **Use the linked GDAL binaries explicitly**  
-    No implicit reliance on `PATH`, no guessing, no fallback to other
-    builds.
-
-2.  **Be system-honest**  
-    The context reflects what the system *can actually do*, not what a
-    package was compiled against.
-
-3.  **Remain thin and non-intrusive**  
-    No re-implementation of GDAL semantics, no competing wrapper API.
-
-4.  **Enable reproducibility**  
-    Every run can be fingerprinted and logged, including environment and
-    versions.
-
-5.  **Support interactive and batch workflows equally**  
-    From exploratory work to large batch runs or CI pipelines.
-
-------------------------------------------------------------------------
-
-## Core Concept: The GDAL Context
-
-At the heart of the approach is a **GDAL CLI context**:
-
-- A fixed `binDir` containing GDAL executables
-- A per-call environment (`PATH`, `GDAL_DATA`, `PROJ_LIB`, …)
-- A resolved set of available GDAL utilities
-- Optional logging and help caching
-
-This context is **immutable for a run** and can be reused safely.
-
-------------------------------------------------------------------------
-
-## Creating a Context from `linkGDAL()`
-
-The recommended entry point is
-[`linkGDAL()`](https://r-spatial.github.io/link2GI/reference/linkGDAL.md):
+Argument construction needs no installed GDAL. Supply each value as its
+own vector element, including paths containing spaces. Do not pre-quote
+values; the runner quotes them at the process boundary.
 
 ``` r
-gdal_link <- linkGDAL()
-```
-
-This locates a valid GDAL installation on the system. From this result,
-a deterministic CLI context is created:
-
-``` r
-ctx <- gdal_context_from_link(gdal_link)
-```
-
-At this point:
-
-- The exact GDAL binaries are fixed
-- The effective environment is known
-- No global state has been modified
-
-------------------------------------------------------------------------
-
-## Inspecting Capabilities (Fingerprinting)
-
-To document *what this GDAL can do*, a fingerprint can be collected:
-
-``` r
-fp <- gdal_fingerprint(ctx)
-```
-
-This records, among other things:
-
-- GDAL version string
-- Available raster and vector formats
-- Spatial reference behaviour (axis order probe)
-- Context identifier
-
-Optionally, the fingerprint can be written to an NDJSON log for
-auditability.
-
-------------------------------------------------------------------------
-
-## Running GDAL Commands Deterministically
-
-A GDAL utility can now be executed explicitly:
-
-``` r
-res <- run_gdal(
-  ctx,
-  cmd  = "gdalinfo",
-  args = c("--formats")
+# Argument assembly itself does not require installed GDAL binaries.
+# For an actual run, obtain the skeleton with gdal_skeleton(ctx, "gdal_translate").
+skel <- list(cmd = "gdal_translate")
+gdal_args <- link2GI::gdal_build_args(
+  skel,
+  opts = list(of = "GTiff", ot = "Float32"),
+  positional = c("input image.tif", "output image.tif")
 )
+print(gdal_args)
+#> [1] "-of"              "GTiff"            "-ot"              "Float32"
+#> [5] "input image.tif"  "output image.tif"
 ```
 
-Key properties:
+For actual calls,
+[`gdal_skeleton()`](https://r-spatial.github.io/link2GI/reference/gdal_skeleton.md)
+obtains a minimal skeleton from the selected executable’s `--help`. It
+extracts flags and usage text without validating all GDAL-specific
+option combinations.
+[`gdal_build_args()`](https://r-spatial.github.io/link2GI/reference/gdal_build_args.md)
+assembles the requested options; GDAL performs the final semantic
+validation.
 
-- The resolved executable path is used
-- The environment is passed explicitly
-- Output and exit status are captured
-- No reliance on global `PATH`
+## Configure and run the external tools
 
-This makes the call reproducible across machines *as long as the same
-binaries are used*.
+Set `LINK2GI_GDAL_BIN` to the directory containing `gdalinfo` and
+`gdal_translate`. For example, set the variable in `.Renviron` or with
+[`Sys.setenv()`](https://rdrr.io/r/base/Sys.setenv.html). The script
+skips external calls when it is unset. `ogrinfo` and `gdalsrsinfo` are
+additionally used by the optional fingerprint probes.
 
-------------------------------------------------------------------------
-
-## Help-Driven Skeleton Generation
-
-One recurring pain point when using the GDAL CLI is remembering valid
-flags and argument structure.
-
-The context provides a **help-based skeleton**:
+The example first builds a context directly from this explicit
+directory. It also demonstrates converting a
+[`linkGDAL()`](https://r-spatial.github.io/link2GI/reference/linkGDAL.md)
+result with
+[`gdal_context_from_link()`](https://r-spatial.github.io/link2GI/reference/gdal_context_from_link.md).
+Existing
+[`linkGDAL()`](https://r-spatial.github.io/link2GI/reference/linkGDAL.md)
+discovery may configure global state for some installations; direct
+[`gdal_context()`](https://r-spatial.github.io/link2GI/reference/gdal_context.md)
+construction avoids that step. The GDAL runner itself supplies a
+process-local environment.
 
 ``` r
-sk <- gdal_skeleton(ctx, "gdalwarp")
+# Set LINK2GI_GDAL_BIN to the directory containing your GDAL executables.
+gdal_bin <- Sys.getenv("LINK2GI_GDAL_BIN")
+if (nzchar(gdal_bin)) {
+  workdir <- tempfile("link2gi gdal ")
+  dir.create(workdir)
+  ctx <- link2GI::gdal_context(
+    binDir = gdal_bin,
+    log_file = file.path(workdir, "gdal-run.ndjson"),
+    help_cache_dir = file.path(workdir, "help")
+  )
+  version <- link2GI::run_gdal(ctx, "gdalinfo", "--version")
+  stopifnot(version$status == 0L)
+  print(version$stdout)
+
+  # Reuse an existing linkGDAL() result when one is already available.
+  gdal_link <- link2GI::linkGDAL(searchLocation = gdal_bin)
+  stopifnot(isTRUE(gdal_link$exist))
+  linked_ctx <- link2GI::gdal_context_from_link(
+    gdal_link, log_file = ctx$log_file, help_cache_dir = ctx$help_cache_dir
+  )
+
+  help_text <- link2GI::gdal_help(ctx, "gdal_translate")
+  skel <- link2GI::gdal_skeleton(ctx, "gdal_translate")
+  infile <- system.file("ex/elev.tif", package = "terra")
+  outfile <- file.path(workdir, "translated image.tif")
+  args <- link2GI::gdal_build_args(
+    skel, opts = list(of = "GTiff", ot = "Float32"),
+    positional = c(infile, outfile)
+  )
+  translated <- link2GI::run_gdal(ctx, "gdal_translate", args)
+  if (translated$status != 0L) stop(paste(translated$stderr, collapse = "\n"))
+  gdal_result <- terra::rast(outfile)
+  print(terra::nlyr(gdal_result))
+
+  # Fingerprinting also probes ogrinfo and gdalsrsinfo when available.
+  fingerprint <- link2GI::gdal_fingerprint(ctx)
+  print(fingerprint$gdalinfo_version)
+}
+#> [1] "GDAL 3.8.4, released 2024/02/08"
+#> [1] 1
+#> [1] "GDAL 3.8.4, released 2024/02/08"
 ```
 
-This skeleton is derived directly from `gdalwarp --help` and contains:
+The workflow creates a GeoTIFF with a filename containing spaces and
+reads it back as a
+[`terra::SpatRaster`](https://rdrr.io/pkg/terra/man/SpatRaster-class.html).
+Inputs, outputs, help cache, and logs use the package example data or a
+temporary directory; no download is required.
 
-- The primary `Usage:` line
-- A flat list of supported flags
-- A minimal argument template
+## Results and errors
 
-Importantly:
+[`run_gdal()`](https://r-spatial.github.io/link2GI/reference/run_gdal.md)
+returns a list containing `status`, `stdout`, `stderr`, `call`, and
+`meta`. Check `status == 0L` before using the output. A nonzero GDAL
+exit remains available in the result and log; the example raises an R
+error explicitly when translation fails. This differs from
+[`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md),
+which raises a `link2gi_process_error` for a nonzero process exit.
 
-> The skeleton does **not** guess semantics or defaults. It reflects
-> exactly what this GDAL build exposes.
+With `capture=FALSE`, diagnostics are printed after completion and the
+returned output vectors are empty. `timeout` is passed to
+[`system2()`](https://rdrr.io/r/base/system2.html) in seconds.
 
-------------------------------------------------------------------------
+## Reproducibility records
 
-## Building Arguments Programmatically
+The context fixes executable paths and supplies environment values per
+process. A fingerprint records GDAL version, available formats, and a
+coordinate-system probe. Each logged call appends one NDJSON record with
+the executable, literal arguments, selected environment values, working
+directory, timing, exit code, and captured diagnostics. The example uses
+its own log and help-cache paths.
 
-Skeletons can be combined with structured options:
-
-``` r
-args <- gdal_build_args(
-  sk,
-  opts = list(
-    t_srs = "EPSG:25832",
-    r     = "bilinear"
-  ),
-  positional = c("in.tif", "out.tif")
-)
-```
-
-This avoids error-prone copy-paste and keeps CLI usage explicit.
-
-------------------------------------------------------------------------
-
-## NDJSON Logging for Reproducibility
-
-Every GDAL call can optionally be logged as **one JSON object per
-line**:
-
-- Command and arguments
-- Resolved executable
-- Environment variables
-- Runtime, exit code, stdout/stderr
-- Host and system metadata
-
-This format is:
-
-- Append-only
-- Stream-friendly
-- Easy to post-process or archive
-
-It enables answering questions like:
-
-> *Which GDAL, with which environment, produced this output?*
-
-------------------------------------------------------------------------
-
-## Relationship to Existing Packages
-
-This approach is **complementary**, not competitive:
-
-- **sf / terra** Excellent for in-memory workflows and analysis; rely on
-  linked libraries.
-
-- **gdalUtilities** Provides R wrappers for many CLI tools, but still
-  depends on system setup.
-
-- **link2GI GDAL context** Focuses on *deterministic execution*,
-  *capability introspection* and *traceability*.
-
-You can freely mix these approaches in one project.
-
-------------------------------------------------------------------------
-
-## When Is This Useful?
-
-Typical use cases include:
-
-- Batch processing pipelines
-- HPC or containerised workflows
-- Teaching and documentation
-- Cross-platform projects
-- Debugging GDAL behaviour differences
-- Long-term reproducibility requirements
-
-If you already rely heavily on the GDAL CLI, this approach removes
-ambiguity without adding conceptual overhead.
-
-------------------------------------------------------------------------
-
-## Summary
-
-The GDAL CLI context in `link2GI` provides:
-
-- Explicit control over GDAL binaries
-- Minimal but reliable skeleton generation
-- Deterministic execution
-- Optional, structured logging
-- Zero interference with existing R geospatial packages
-
-It is intentionally small, honest, and system-centric.
+Equivalent contexts and binaries are prerequisites for comparable
+results; the wrapper cannot make different GDAL versions behave
+identically.

@@ -326,137 +326,36 @@ Setting up `GRASS` manually with spatial parameters of the meuse data
 
 
 # A typical use case for the Orfeo Toolbox wrapper
-link2GI supports the use of the Orfeo Toolbox with a simple list-based wrapper function. Actually, two functions parse the module and function syntax dumps and generate a command list that can be easily modified with the necessary arguments. If you have installed it in a user home directory you need to adrees this:
 
-Usually you have to get the module list first:
+Set `LINK2GI_OTB_BIN` to the bin directory of your OTB installation. The following
+examples run on non-Windows systems when that variable is set. The current
+introspection API does not yet support Windows.
 
-```{r, eval=FALSE}
-# link to the installed OTB Linux HOME directory
-otblink<-link2GI::linkOTB(searchLocation = "~/apps/")  
+The first script lists application names with `parseOTBAlgorithms()`, then passes
+one explicit application name to `otb_capabilities()`. A capabilities call cannot
+replace application discovery.
 
-# get the list of modules from the linked version
-algo<-parseOTBAlgorithms(gili = otblink)
-
-algo <- link2GI::otb_capabilities(gili = otblink)
-
+```{r basic-otb-setup, include=FALSE, purl=FALSE}
+for (name in c("otb-introspection", "otb-legacy")) {
+  knitr::read_chunk(system.file("examples", paste0(name, ".R"), package = "link2GI", mustWork = TRUE),
+                    labels = paste0("basic-", name))
+}
 ```
 
-Based on the modules of the current version of `OTB', you can then select the module(s) you want to use.
-
-
-```{r, eval=FALSE}
-## for the example we use the edge detection, 
-## ------------------------------------------------------------
-## 1) Select an OTB algorithm by name pattern
-## ------------------------------------------------------------
-## grep() returns *all* matching algorithm names as a character vector.
-## This is intentional for exploration, but NOT valid for execution.
-algoKeyword <- grep("edge", algo, value = TRUE, ignore.case = TRUE)
-
-## Inspect matches (important!)
-algoKeyword
-length(algoKeyword)
-
-## ------------------------------------------------------------
-## 2) Select exactly ONE algorithm (mandatory)
-## ------------------------------------------------------------
-## Explicitly pick one algorithm from the matches.
-## This avoids ambiguity and guarantees a scalar character value.
-algo <- algoKeyword[[1]]
-
-## ------------------------------------------------------------
-## 3) Read OTB help text (capabilities)
-## ------------------------------------------------------------
-## This parses the OTB -help output and returns the raw help text.
-## This is the *authoritative source* for parameters.
-caps <- link2GI::otb_capabilities(algo = algo, gili = otblink)
-
-## Print the help text to understand available parameters
-cat(paste(caps$text, collapse = "\n"))
-
-## ------------------------------------------------------------
-## 4) Parse parameters into a structured table
-## ------------------------------------------------------------
-## otb_args_spec() converts the help text into a data.frame
-## with keys, types, defaults, and mandatory flags.
-spec <- link2GI::otb_args_spec(algo = algo, gili = otblink)
-
-## Inspect the relevant parameter metadata
-spec[, c("key", "mandatory", "default", "class")]
-
-
-## ------------------------------------------------------------
-## 5) Build a command template with valid parameters only
-## ------------------------------------------------------------
-## otb_build_cmd() creates a named list with:
-## - required parameters
-## - optional parameters with defaults (if requested)
-## - no execution yet
-cmd <- link2GI::otb_build_cmd(
-  algo,
-  gili             = otblink,
-  include_optional = "defaults",
-  require_output   = TRUE
-)
-
-## Inspect the command structure
-str(cmd)
-
-## ------------------------------------------------------------
-## 6) Show the exact CLI command that WOULD be executed
-## ------------------------------------------------------------
-## retCommand = TRUE prints the full otbApplicationLauncherCommandLine call
-## without running it. This is crucial for transparency and debugging.
-cat(link2GI::runOTB(cmd, otblink, retCommand = TRUE), "\n")
-
-
-
+```{r basic-otb-introspection}
 ```
 
-This is a minimal discovery workflow that queries the linked OTB installation and returns the full list of available applications. The result is a plain character vector, so you can filter it (e.g., with grep()) and then inspect parameters for a single application using the introspection helpers.
+The second script demonstrates edge extraction from the elevation raster shipped
+with `terra`. It fills the legacy command's mandatory values and uses
+`otb_set_out()` to set an explicit output file. `runOTB()` returns a raster that can
+be plotted; `runOTB_isolated()` returns output paths.
 
-
-```{r eval=FALSE}
-require(link2GI)
-require(terra)
-require(listviewer)
-
-# 0) Link OTB
-otblink <- link2GI::linkOTB(searchLocation = "~/apps/")
-
-root_folder <- tempdir()
-fn <- system.file("ex/elev.tif", package = "terra")
-
-# 1) Choose the application (must be a single character scalar)
-algoKeyword <- "EdgeExtraction"
-
-# 2) Create a command template with valid keys (defaults included)
-cmd <- link2GI::otb_build_cmd(
-  algo            = algoKeyword,
-  gili            = otblink,
-  include_optional = "defaults",
-  require_output   = TRUE
-)
-
-# 3) Set mandatory arguments (same values as legacy example)
-cmd[["in"]]      <- fn
-cmd[["filter"]]  <- "touzi"
-cmd[["channel"]] <- "1"
-
-# 4) Set explicit on-disk output (recommended API: otb_set_out)
-out_file <- file.path(root_folder, paste0("out", cmd[["filter"]], ".tif"))
-cmd <- link2GI::otb_set_out(cmd, gili = otblink, key = "out", path = out_file)
-
-# 5) Run the algorithm and read output as a raster
-retStack <- link2GI::runOTB(cmd, gili = otblink, retRaster = TRUE)
-
-# 8) Plot result
-plot(retStack)
-
-
+```{r basic-otb-legacy}
 ```
 
-
+For the current command-builder API and a complete multiband PCA example, see
+[OTB Wrapper in link2GI](link2GI4.html). The same example scripts are exercised by
+the integration tests.
 
 # Usecases presented on the GEOSTAT August 2018
 

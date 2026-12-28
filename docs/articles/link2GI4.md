@@ -1,255 +1,290 @@
 # OTB Wrapper in link2GI
 
-    knitr::opts_chunk$set(
-    collapse = TRUE,
-    comment  = "#>",
-    eval     = FALSE
-    )
+The OTB interface reads an installed application’s CLI help, builds an
+editable command list, and runs it with an explicit process environment.
+The examples below are the same scripts used in the function help pages
+and integration tests. They require only `link2GI`, its imported
+packages, and an OTB installation. No data download is needed.
 
-The Orfeo ToolBox (OTB) provides a collection of command-line
-applications for remote sensing and image processing. `link2GI` wraps
-these applications in R with a focus on **reproducibility, transparency,
-and robustness across OTB versions**.
+## Configure the installation
 
-`link2GI` supports two layers:
+Set `LINK2GI_OTB_BIN` to your installation’s **bin directory** before
+running the examples. You can set it in `.Renviron` or with
+[`Sys.setenv()`](https://rdrr.io/r/base/Sys.setenv.html). The examples
+pass this path directly to `linkOTB(bin_OTB = ...)`, avoiding a full
+filesystem search. External OTB calls are skipped when the variable is
+unset.
 
-- a **legacy** wrapper layer (kept for backward compatibility)
-- a **new Self-describing** API (recommended) that derives parameter
-  metadata from OTB’s own `-help` output
+The introspection API currently stops on Windows. These parser examples
+therefore run only on non-Windows systems.
+[`runOTB_isolated()`](https://r-spatial.github.io/link2GI/reference/runOTB_isolated.md)
+has a separate Windows runner for already prepared command lists and an
+OTB environment script; it does not provide Windows parser support.
 
-## Two APIs: legacy vs. Self-describing
+## Preview a command without OTB
 
-### Legacy API (`parseOTBFunction()` / `runOTB()`)
-
-The legacy layer builds a modifiable R list by parsing the output of:
-
-    otbcli <algorithm> -help
-
-Characteristics:
-
-- permissive and convenient
-- minimal upfront constraints
-- useful for older scripts
-
-Limitations:
-
-- required parameters and defaults are inferred heuristically
-- sensitive to OTB help formatting changes
-- less suitable for strict, version-stable workflows
-
-### Self-describing API (recommended)
-
-The Self-describing API treats the OTB CLI help output as the **single
-source of truth** for parameters and their status (mandatory
-vs. optional). It supports a strict “write-to-disk” workflow and avoids
-implicit assumptions.
-
-Core functions:
-
-- [`otb_capabilities()`](https://r-spatial.github.io/link2GI/reference/otb_api.md):
-  retrieve CLI help text (source of truth)
-- [`otb_args_spec()`](https://r-spatial.github.io/link2GI/reference/otb_api.md):
-  normalized parameter spec table parsed from `-help`
-- [`otb_build_cmd()`](https://r-spatial.github.io/link2GI/reference/otb_api.md):
-  create a
-  [`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md)-compatible
-  command template (valid keys only)
-- [`otb_set_out()`](https://r-spatial.github.io/link2GI/reference/otb_api.md):
-  set file-based outputs safely (including `[pixel]` outputs)
-
-## Minimal workflow (Self-describing)
+This example only constructs a command string. Its lightweight
+descriptor cannot be used to execute OTB. Paths with spaces remain
+single arguments.
 
 ``` r
-library(link2GI)
-
-otb <- link2GI::linkOTB(searchLocation = "~/apps/otb911/")
-
-cmd <- link2GI::otb_build_cmd(
-"DimensionalityReduction",
-otb,
-include_optional = "defaults",
-require_output   = TRUE
+# A command preview needs no installed OTB. This descriptor is for previews only.
+otb_preview <- list(
+  exist = TRUE,
+  launcher = "otbApplicationLauncherCommandLine",
+  otbCmd = "otbcli"
 )
-
-cmd[["in"]]     <- "in.tif"
-cmd[["method"]] <- "pca"
-cmd[["nbcomp"]] <- "3"
-
-cmd <- link2GI::otb_set_out(cmd, otb, key = "out", path = "out.tif")
-str(cmd)
-```
-
-## Typical transparent workflow (Self-describing)
-
-This example demonstrates a complete workflow:
-
-1.  link an installed OTB
-2.  read and display the raw `-help` output (source of truth)
-3.  inspect the parsed parameter table (`spec`)
-4.  build a command template from valid keys
-5.  set input and explicit output
-6.  run via
-    [`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md)
-    and verify the output file
-
-NOTE (CRAN/vignette hygiene): this vignette writes outputs into
-[`tempdir()`](https://rdrr.io/r/base/tempfile.html).
-
-### Example: `DimensionalityReduction` (PCA)
-
-This example avoids guessing parameter names. The only manual step is
-choosing the correct parameter key for “number of components” by reading
-the `spec` table printed from your local
-
-``` r
-# OTB build (for OTB 9.1.1 this is `nbcomp`).
-
-
-library(link2GI)
-library(terra)
-
-# 0) Link OTB
-
-otb <- link2GI::linkOTB(searchLocation="~/apps/otb911/")
-
-# 1) Choose algorithm
-
-algo <- "DimensionalityReduction"
-
-# 2) Read the OTB help text (source of truth)
-
-caps <- link2GI::otb_capabilities(algo = algo, gili = otb, include_param_help = FALSE)
-cat(paste(head(caps$text, 60), collapse = "\n"), "\n")
-
-# 3) Parsed parameter table
-
-spec <- link2GI::otb_args_spec(algo, otb)
-print(spec[, c("key", "class", "mandatory", "default")], row.names = FALSE)
-
-# 4) Build a template containing only valid keys (mandatory + defaults)
-
-cmd <- link2GI::otb_build_cmd(
-algo,
-otb,
-include_optional = "defaults",
-require_output   = TRUE
+edge_cmd <- list(
+  "EdgeExtraction",
+  "in" = "input image.tif",
+  out = c("edge image.tif", "float"),
+  filter = "touzi"
 )
-
-# 5) Identify component-count key by inspecting the spec table (no heuristics)
-
-pca_related <- spec[grepl(r"(^method\.pca\.|^nbcomp$|outdim|comp)", spec$key), ]
-print(pca_related[, c("key", "mandatory", "default", "desc")], row.names = FALSE)
-
-# 6) Set PCA method + number of components (OTB 9.1.1: nbcomp)
-
-cmd[["method"]] <- "pca"
-cmd[["nbcomp"]] <- "3"
-
-# 7) Input + output (explicit on-disk paths)
-
-infile  <- system.file("ex/elev.tif", package = "terra")
-out_dir <- file.path(tempdir(), "link2gi_otb_vignette")
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-
-cmd[["in"]]  <- infile
-cmd[["out"]] <- file.path(out_dir, "pca.tif")
-
-# Show the exact CLI that would be executed
-
-cat(link2GI::runOTB(cmd, otb, retCommand = TRUE), "\n")
-
-# Run (writes to disk)
-
-res <- link2GI::runOTB(cmd, otb, quiet = FALSE)
-
-# Verify output exists
-
-file.exists(cmd[["out"]])
+edge_command <- link2GI::runOTB(edge_cmd, otb_preview, retCommand = TRUE)
+cat(edge_command, "\n")
+#> otbApplicationLauncherCommandLine EdgeExtraction -in 'input image.tif' -out 'edge image.tif' float -filter touzi
 ```
 
-## Legacy workflow (supported but not recommended)
+For a real installation, `retCommand=TRUE` also includes the explicit
+Unix environment. A preview may contain unfilled placeholders; actual
+execution checks required values first.
 
-The legacy workflow builds a command list by parsing `-help` output and
-then executes it. Because the legacy parser may expose parameter names
-that vary between OTB versions/apps, the safe pattern is:
+## Discover applications and inspect one application
 
-1.  parse the command list
-2.  inspect `names(cmd)` / `cmd$help` (if present)
-3.  set inputs/outputs and required parameters explicitly
-4.  run
+[`parseOTBAlgorithms()`](https://r-spatial.github.io/link2GI/reference/parseOTBAlgorithms.md)
+returns a character vector of application names.
+`otb_capabilities(algo, gili)` describes **one named application**; it
+is not an application-listing function.
+[`otb_args_spec()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
+exposes the normalized metadata.
 
 ``` r
-library(link2GI)
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
 
-otb <- link2GI::linkOTB()
+  # Discovery returns application names; capabilities describe ONE application.
+  applications <- link2GI::parseOTBAlgorithms(otb)
+  print(grep("Edge|Dimensionality", applications, value = TRUE))
+  caps <- link2GI::otb_capabilities("DimensionalityReduction", otb)
+  spec <- link2GI::otb_args_spec("DimensionalityReduction", otb)
+  print(spec[, c("key", "mandatory", "has_default", "active", "required")])
 
-algo <- "EdgeExtraction"
-cmd  <- link2GI::parseOTBFunction(algo = algo, gili = otb)
-
-# inspect keys (legacy API may expose app-specific names)
-
-names(cmd)
-
-# then set required parameters according to the returned structure:
-
-# cmd[["<input_key>"]]  <- "in.tif"
-
-# cmd[["<output_key>"]] <- "out.tif"
-
-# cmd[["<other_key>"]]  <- "value"
-
-# finally execute
-
-# link2GI::runOTB(cmd, gili = otb, quiet = FALSE)
+  required <- link2GI::otb_required("DimensionalityReduction", otb)
+  required_with_output <- link2GI::otb_required_with_output("DimensionalityReduction", otb)
+  optional <- link2GI::otb_optional("DimensionalityReduction", otb)
+  print(required)
+  print(required_with_output)
+  overview <- link2GI::otb_show("EdgeExtraction", otb)
+}
+#> [1] "DimensionalityReduction"       "EdgeExtraction"
+#> [3] "ImageDimensionalityReduction"  "TrainDimensionalityReduction"
+#> [5] "VectorDimensionalityReduction"
+#>                          key mandatory has_default active required
+#> 1                         in      TRUE       FALSE   TRUE     TRUE
+#> 2                        out     FALSE       FALSE   TRUE    FALSE
+#> 3                    rescale     FALSE        TRUE   TRUE    FALSE
+#> 4      rescale.minmax.outmin      TRUE        TRUE  FALSE    FALSE
+#> 5      rescale.minmax.outmax      TRUE        TRUE  FALSE    FALSE
+#> 6                     outinv     FALSE       FALSE   TRUE    FALSE
+#> 7                     method      TRUE        TRUE   TRUE    FALSE
+#> 8  method.pca.outeigenvalues     FALSE       FALSE   TRUE    FALSE
+#> 9          method.pca.whiten     FALSE        TRUE   TRUE    FALSE
+#> 10      method.napca.radiusx      TRUE        TRUE  FALSE    FALSE
+#> 11      method.napca.radiusy      TRUE        TRUE  FALSE    FALSE
+#> 12           method.ica.iter     FALSE        TRUE  FALSE    FALSE
+#> 13             method.ica.mu     FALSE        TRUE  FALSE    FALSE
+#> 14              method.ica.g      TRUE        TRUE  FALSE    FALSE
+#> 15                    nbcomp     FALSE        TRUE   TRUE    FALSE
+#> 16                 normalize      TRUE        TRUE   TRUE    FALSE
+#> 17                 outmatrix     FALSE       FALSE   TRUE    FALSE
+#> 18                        bv     FALSE       FALSE   TRUE    FALSE
+#> 19                       ram     FALSE        TRUE   TRUE    FALSE
+#> 20                  progress     FALSE        TRUE   TRUE    FALSE
+#> 21                      help     FALSE       FALSE   TRUE    FALSE
+#> [1] "in"
+#> [1] "in"  "out"
+#>
+#> [OTB] EdgeExtraction
+#> Help lines: 33
+#> Parameters parsed: 9
+#>
+#>                   key        type mandatory has_pixel pixel_default has_default
+#>                    in      string      TRUE     FALSE          <NA>       FALSE
+#>                   out      string      TRUE      TRUE         float       FALSE
+#>               channel       int32      TRUE     FALSE          <NA>        TRUE
+#>                filter      string      TRUE     FALSE          <NA>        TRUE
+#>  filter.touzi.xradius       int32      TRUE     FALSE          <NA>        TRUE
+#>  filter.touzi.yradius       int32      TRUE     FALSE          <NA>        TRUE
+#>                   ram       int32     FALSE     FALSE          <NA>        TRUE
+#>              progress     boolean     FALSE     FALSE          <NA>        TRUE
+#>                  help string list     FALSE     FALSE          <NA>       FALSE
+#>   default                 class
+#>      <NA>             mandatory
+#>      <NA>             mandatory
+#>         1             mandatory
+#>  gradient             mandatory
+#>         1             mandatory
+#>         1             mandatory
+#>       256 optional_with_default
+#>     false optional_with_default
+#>      <NA>              optional
+#>                                                                                                                                          desc
+#>                                                                                                                      Input Image  (mandatory)
+#>  Feature Output Image  [pixel=uint8/uint16/int16/uint32/int32/float/double/cint16/cint32/cfloat/cdouble] (default value is float) (mandatory)
+#>                                                                                             Selected Channel  (mandatory, default value is 1)
+#>                                                                    Edge feature [gradient/sobel/touzi] (mandatory, default value is gradient)
+#>                                                                                 X radius of the neighborhood  (mandatory, default value is 1)
+#>                                                                                 Y radius of the neighborhood  (mandatory, default value is 1)
+#>                                                                          Available RAM (MB)  (optional, off by default, default value is 256)
+#>                                                                                                                               Report progress
+#>                                                                             Display long help (empty list), or help for given parameters keys
+#>       choices branch parent active required
+#>                 <NA>   <NA>   TRUE     TRUE
+#>                 <NA>   <NA>   TRUE     TRUE
+#>                 <NA>   <NA>   TRUE    FALSE
+#>  gradient....   <NA>   <NA>   TRUE    FALSE
+#>                touzi filter  FALSE    FALSE
+#>                touzi filter  FALSE    FALSE
+#>                 <NA>   <NA>   TRUE    FALSE
+#>                 <NA>   <NA>   TRUE    FALSE
+#>                 <NA>   <NA>   TRUE    FALSE
 ```
 
-## What changed (Self-describing)
+The columns have distinct meanings:
 
-The new Self-describing API removes fragile heuristics and centralizes
-metadata on:
+| Column                        | Meaning                                                                               |
+|:------------------------------|:--------------------------------------------------------------------------------------|
+| `mandatory`                   | OTB declares the parameter mandatory, possibly within a choice branch.                |
+| `has_default`                 | OTB supplies a value when the parameter is omitted.                                   |
+| `active`                      | The parameter belongs to the default choice branch; `NA` means the branch is unknown. |
+| `required`                    | The parameter is active, mandatory, and has no default.                               |
+| `has_pixel` / `pixel_default` | The output accepts a pixel type such as `float`.                                      |
 
-- OTB’s own `Parameters:` block emitted by `<Algo> -help`
+[`otb_required()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
+lists values still needed for the default branch.
+[`otb_required_with_output()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
+additionally selects a recognized output key when available.
+[`otb_show()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
+prints the help/spec overview.
 
-Consequences:
+## PCA with four input bands
 
-- [`otb_capabilities()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
-  /
-  [`otb_args_spec()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
-  become the source of truth
-- [`otb_build_cmd()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
-  prevents invalid keys (reduces “parameter does not exist” failures)
-- [`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md)
-  on Linux/macOS uses the OTB launcher plus explicit environment,
-  matching the help/spec stack
-- Windows isolation is handled by
-  [`runOTB_isolated()`](https://r-spatial.github.io/link2GI/reference/runOTB_isolated.md)
-  via `otbenv.ps1/.bat`
+The example creates a small four-band raster and requests three
+principal components. A single-band elevation image cannot demonstrate
+this reduction. All outputs go into a temporary directory, including
+filenames with spaces.
 
-## Compatibility and deprecations
+``` r
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
 
-### Compatibility
+  # PCA needs multiple input bands to produce three components.
+  # Synthetic data keeps this example small and independent of downloads.
+  set.seed(42)
+  input <- terra::rast(nrows = 12, ncols = 12, nlyrs = 4)
+  terra::values(input) <- matrix(stats::runif(12 * 12 * 4), ncol = 4)
+  workdir <- tempfile("link2gi pca ")
+  dir.create(workdir)
+  infile <- file.path(workdir, "input image.tif")
+  terra::writeRaster(input, infile)
 
-- Existing scripts using
-  [`parseOTBFunction()`](https://r-spatial.github.io/link2GI/reference/parseOTBFunction.md)
-  plus
-  [`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md)
-  should continue to work (best-effort).
-- The Self-describing API is stable as long as OTB provides a parseable
-  `Parameters:` section.
+  cmd <- link2GI::otb_build_cmd(
+    "DimensionalityReduction", otb, include_optional = "defaults"
+  )
+  cmd[["in"]] <- infile
+  cmd$method <- "pca"
+  cmd$nbcomp <- 3
+  cmd <- link2GI::otb_set_out(cmd, otb, path = file.path(workdir, "pca image.tif"))
 
-### Deprecations (explicit list)
+  # Store the full command, including the Unix environment, for inspection.
+  pca_command <- link2GI::runOTB(cmd, otb, retCommand = TRUE)
+  pca_result <- link2GI::runOTB(cmd, otb, retRaster = TRUE)
+  print(terra::nlyr(pca_result))
 
-- [`parseOTBFunction()`](https://r-spatial.github.io/link2GI/reference/parseOTBFunction.md)
-  is legacy (supported, but not recommended for new code).
-- [`parseOTBAlgorithms()`](https://r-spatial.github.io/link2GI/reference/parseOTBAlgorithms.md)
-  is legacy (if present in your build; prefer
-  [`otb_capabilities()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)).
+  # Re-running with retRaster=FALSE returns the output path instead.
+  pca_paths <- link2GI::runOTB(cmd, otb, retRaster = FALSE)
+  print(basename(pca_paths))
+}
+#> [1] 3
+#> [1] "pca image.tif"
+```
 
-For new projects, prefer:
-
-[`otb_capabilities()`](https://r-spatial.github.io/link2GI/reference/otb_api.md) +
-[`otb_args_spec()`](https://r-spatial.github.io/link2GI/reference/otb_api.md) +
-[`otb_build_cmd()`](https://r-spatial.github.io/link2GI/reference/otb_api.md) +
+`include_optional="none"` retains active mandatory placeholders.
+`"defaults"` fills available defaults; `"all_na"` adds active optional
+placeholders.
 [`otb_set_out()`](https://r-spatial.github.io/link2GI/reference/otb_api.md)
-then
-[`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md).
+stores a pixel-typed output as `c(path, pixel_type)`. Consequently, use
+`cmd$out[1]` when you need just the filename.
+
+`runOTB(..., retRaster=TRUE)` returns the first detectable raster output
+as a
+[`terra::SpatRaster`](https://rdrr.io/pkg/terra/man/SpatRaster-class.html).
+With `retRaster=FALSE`, it returns output paths. Applications without
+detectable output paths return an invisible status code. A nonzero
+process exit raises `link2gi_process_error` with `status`, `stdout`,
+`stderr`, and `command`. `quiet=FALSE` prints captured diagnostics after
+completion.
+
+## Editing a choice after building a template
+
+The command keeps its specification in attributes. Before execution, the
+runner recomputes active branches from edited selectors such as
+`method`, `filter`, or `rescale`. Unchanged automatic defaults from
+inactive branches are omitted. Explicitly changed inactive values cause
+an error. Add the newly selected branch’s required values according to
+the spec rather than reusing another branch’s parameters.
+
+## Legacy commands
+
+[`parseOTBFunction()`](https://r-spatial.github.io/link2GI/reference/parseOTBFunction.md)
+is a compatibility interface using the same parser and validation as the
+newer helpers. It retains `"mandatory"` placeholders and a list-valued
+`$help`. Fill the placeholders before execution; the runner never
+serializes the help metadata.
+[`parseOTBAlgorithms()`](https://r-spatial.github.io/link2GI/reference/parseOTBAlgorithms.md)
+remains the supported application-listing function and has no
+replacement in
+[`otb_capabilities()`](https://r-spatial.github.io/link2GI/reference/otb_api.md).
+
+``` r
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
+  cmd <- link2GI::parseOTBFunction("EdgeExtraction", otb)
+
+  # $help remains available for inspection and is not passed to the CLI.
+  print(names(cmd$help))
+  cmd[["in"]] <- system.file("ex/elev.tif", package = "terra")
+  cmd$filter <- "touzi"
+  cmd$channel <- 1
+  cmd <- link2GI::otb_set_out(
+    cmd, otb, path = tempfile("legacy edge ", fileext = ".tif")
+  )
+  edge_result <- link2GI::runOTB(cmd, otb)
+  print(terra::nlyr(edge_result))
+
+  # The isolated runner returns paths, rather than a raster object.
+  edge_paths <- link2GI::runOTB_isolated(cmd, otb)
+  print(file.exists(edge_paths))
+}
+#> [1] "in"                   "out"                  "channel"
+#> [4] "filter"               "filter.touzi.xradius" "filter.touzi.yradius"
+#> [7] "ram"                  "progress"             "help"
+#> [1] 1
+#> [1] TRUE
+```
+
+On Linux/macOS,
+[`runOTB_isolated()`](https://r-spatial.github.io/link2GI/reference/runOTB_isolated.md)
+uses the same process environment as
+[`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md)
+and returns output paths. The example verifies the resulting files
+instead of trying to plot a status code.

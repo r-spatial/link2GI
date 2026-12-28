@@ -1,5 +1,29 @@
 # Changelog
 
+## link2GI 0.7-4 (development)
+
+### Examples and documentation
+
+- Share executable OTB/GDAL examples between function help, articles,
+  and tests.
+- Replace invalid discovery and single-band PCA examples; document
+  actual return values and platform limits.
+- Test the generated help examples and real documented workflows with
+  configured CLI binaries.
+
+### Bug fixes
+
+- Activate the package testthat entry point and add offline OTB help
+  fixtures and opt-in OTB integration tests.
+- Normalize legacy and current OTB commands without forwarding help
+  metadata or mandatory markers.
+- Preserve literal process arguments and explicit environments in OTB
+  and GDAL calls; retain process diagnostics.
+- Restore OTB raster/path returns, required-value checks, and
+  nonzero-exit errors.
+- Distinguish mandatory declarations, defaults, and active choice
+  branches when parsing OTB help and building commands.
+
 ## link2GI 0.7-3
 
 ### Changes
@@ -22,8 +46,6 @@
   fixed edge cases.
 
 ## link2GI 0.7-2
-
-CRAN release: 2025-12-23
 
 ### Changes
 
@@ -76,15 +98,11 @@ CRAN release: 2025-12-23
 
 ## link2GI 0.6-2
 
-CRAN release: 2024-10-28
-
 ### Bug fixes
 
 - Fixed CRAN issues related to `git2r`.
 
 ## link2GI 0.6-1
-
-CRAN release: 2024-06-01
 
 ### Bug fixes
 
@@ -113,8 +131,6 @@ CRAN release: 2024-06-01
 
 ## link2GI 0.5-3
 
-CRAN release: 2023-10-30
-
 ### Bug fixes
 
 - Fixed issues [\#58](https://github.com/r-spatial/link2GI/issues/58)
@@ -122,8 +138,6 @@ CRAN release: 2023-10-30
 - Stabilized `rgrass7` dependencies.
 
 ## link2GI 0.5-2
-
-CRAN release: 2023-01-27
 
 ### Changes
 
@@ -150,8 +164,6 @@ CRAN release: 2023-01-27
 
 ## link2GI 0.5-0
 
-CRAN release: 2022-08-29
-
 ### Changes
 
 - Switched to a unified
@@ -166,8 +178,6 @@ CRAN release: 2022-08-29
 
 ## link2GI 0.4-7
 
-CRAN release: 2021-09-03
-
 ### Bug fixes
 
 - Fixed issue [\#52](https://github.com/r-spatial/link2GI/issues/52).
@@ -180,8 +190,6 @@ CRAN release: 2021-09-03
   [\#52](https://github.com/r-spatial/link2GI/issues/52).
 
 ## link2GI 0.4-5
-
-CRAN release: 2020-12-07
 
 ### Bug fixes
 
@@ -227,8 +235,6 @@ CRAN release: 2020-12-07
 
 ## link2GI 0.4-0
 
-CRAN release: 2019-11-22
-
 ### Changes
 
 - Added parsing and return of OTB CLI help for interactive use in R.
@@ -247,8 +253,6 @@ CRAN release: 2019-11-22
 - First parsing of the new GRASS (\>= 7.8) start file.
 
 ## link2GI 0.3-7
-
-CRAN release: 2019-09-05
 
 ### Changes
 
@@ -274,8 +278,6 @@ CRAN release: 2019-09-05
 
 ## link2GI 0.3-5
 
-CRAN release: 2018-10-26
-
 ### Changes
 
 - Added manual build function for UNC paths.
@@ -287,8 +289,6 @@ CRAN release: 2018-10-26
 - Documentation improvements.
 
 ## link2GI 0.3-4
-
-CRAN release: 2018-10-03
 
 ### Changes
 
@@ -304,8 +304,6 @@ CRAN release: 2018-10-03
 
 ## link2GI 0.3-3
 
-CRAN release: 2018-09-22
-
 ### Changes
 
 - By default, the latest installed version of each API is selected.
@@ -317,8 +315,6 @@ CRAN release: 2018-09-22
 - Corrected typos.
 
 ## link2GI 0.3-2
-
-CRAN release: 2018-08-23
 
 ### Changes
 
@@ -341,8 +337,6 @@ CRAN release: 2018-08-23
 - Windows RSAGA-related fixes.
 
 ## link2GI 0.3-0
-
-CRAN release: 2018-02-11
 
 ### Changes
 
@@ -370,8 +364,6 @@ CRAN release: 2018-02-11
 
 ## link2GI 0.2-1
 
-CRAN release: 2018-02-06
-
 ### Bug fixes
 
 - Fixed issues [\#2](https://github.com/r-spatial/link2GI/issues/2),
@@ -380,15 +372,11 @@ CRAN release: 2018-02-06
 
 ## link2GI 0.2-0
 
-CRAN release: 2018-01-28
-
 ### Bug fixes
 
 - Fixed several small bugs.
 
 ## link2GI 0.1-0
-
-CRAN release: 2017-01-22
 
 ### Changes
 

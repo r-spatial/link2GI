@@ -44,115 +44,197 @@ otb_set_out(
 \arguments{
 \item{algo}{Character scalar. OTB application name.}
 
-\item{gili}{Optional list from [linkOTB()]. If `NULL`, [linkOTB()] is called.}
+\item{gili}{Optional list from \code{\link[=linkOTB]{linkOTB()}}. If \code{NULL}, \code{\link[=linkOTB]{linkOTB()}} is called.}
 
-\item{include_param_help}{Logical. If `TRUE`, additionally queries
-`-help <param>` for each parameter and returns these blocks as a named list.}
+\item{include_param_help}{Logical. If \code{TRUE}, additionally queries
+\verb{-help <param>} for each parameter and returns these blocks as a named list.}
 
-\item{enforce_output}{Logical. If `TRUE`, attempts to add an output key from a
-small set of common output parameter names (e.g. `"out"`, `"io.out"`).}
+\item{enforce_output}{Logical. If \code{TRUE}, attempts to add an output key from a
+small set of common output parameter names (e.g. \code{"out"}, \code{"io.out"}).}
 
-\item{with_defaults}{Logical. If `TRUE`, populate optional parameters with
-their default where available; otherwise use `NA_character_`.}
+\item{with_defaults}{Logical. If \code{TRUE}, populate optional parameters with
+their default where available; otherwise use \code{NA_character_}.}
 
-\item{include_optional}{One of `"none"`, `"defaults"`, `"all_na"`.}
+\item{include_optional}{One of \code{"none"}, \code{"defaults"}, \code{"all_na"}.}
 
-\item{require_output}{Logical. If `TRUE`, ensures that a best-effort output key
+\item{require_output}{Logical. If \code{TRUE}, ensures that a best-effort output key
 placeholder exists if the application exposes one of the common output keys.}
 
-\item{cmd}{Command list as produced by [otb_build_cmd()].}
+\item{cmd}{Command list as produced by \code{\link[=otb_build_cmd]{otb_build_cmd()}}.}
 
-\item{key}{Character scalar. Output parameter key to set (default `"out"`).}
+\item{key}{Character scalar. Output parameter key to set (default \code{"out"}).}
 
 \item{path}{Character scalar. Output file path.}
 
-\item{pixel_type}{Optional character scalar pixel type (e.g. `"float"`). Only used
-if the output parameter is pixel-typed; if `NULL`, uses the pixel default from spec
-or `"float"` as fallback.}
+\item{pixel_type}{Optional character scalar pixel type (e.g. \code{"float"}). Only used
+if the output parameter is pixel-typed; if \code{NULL}, uses the pixel default from spec
+or \code{"float"} as fallback.}
 
-\item{overwrite}{Logical. If `FALSE`, error if the file already exists.}
+\item{overwrite}{Logical. If \code{FALSE}, error if the file already exists.}
 
-\item{create_dir}{Logical. If `TRUE`, create the output directory if missing.}
+\item{create_dir}{Logical. If \code{TRUE}, create the output directory if missing.}
 }
 \value{
 A list with components:
-- `text`: character vector of help lines.
-- `params`: data.frame parsed from the `Parameters:` block.
-- `param_help`: `NULL` or named list of character vectors (per-parameter help).
+\itemize{
+\item \code{text}: character vector of help lines.
+\item \code{params}: data.frame parsed from the \verb{Parameters:} block.
+\item \code{param_help}: \code{NULL} or named list of character vectors (per-parameter help).
+}
 
 A data.frame with (at least) the columns:
-`key`, `type`, `mandatory`, `has_pixel`, `pixel_default`, `has_default`,
-`default`, `class`, `desc`.
+\code{key}, \code{type}, \code{mandatory}, \code{has_pixel}, \code{pixel_default}, \code{has_default},
+\code{default}, \code{class}, \code{desc}, \code{choices}, \code{parent}, \code{branch}, \code{active}, \code{required}.
+\code{mandatory} records OTB's declaration; \code{required} identifies active parameters
+without defaults. \code{active} reflects the default choices and can be \code{NA} if a
+parent choice is unknown.
 
-Character vector of mandatory parameter keys.
+Character vector of active mandatory keys without defaults.
 
 Character vector of required parameter keys (including output if enforced).
 
 Named list of optional parameters.
 
-A command list with `cmd[[1]] == algo` and named entries for parameters.
+A command list with \code{cmd[[1]] == algo} and named entries for parameters.
 
-Invisibly returns a list with components `caps` and `spec`.
+Invisibly returns a list with components \code{caps} and \code{spec}.
 
 The modified command list.
 }
 \description{
-Public helpers to introspect OTB applications (by parsing `-help` output)
-and to build/modify command lists consumable by [runOTB()].
+Public helpers to introspect OTB applications (by parsing \code{-help} output)
+and to build/modify command lists consumable by \code{\link[=runOTB]{runOTB()}}.
 
-Calls the OTB application with `-help` and parses the `Parameters:` block
+Calls the OTB application with \code{-help} and parses the \verb{Parameters:} block
 into a parameter table.
 
-Normalizes the parsed parameter table (from [otb_capabilities()]) into a
+Normalizes the parsed parameter table (from \code{\link[=otb_capabilities]{otb_capabilities()}}) into a
 stable schema used for command building.
 
-Convenience accessor based on [otb_args_spec()].
+Convenience accessor based on \code{\link[=otb_args_spec]{otb_args_spec()}}.
 
-Like [otb_required()], but can ensure that a best-effort output key is included.
+Like \code{\link[=otb_required]{otb_required()}}, but can ensure that a best-effort output key is included.
 
-Convenience accessor based on [otb_args_spec()]. Returns a named list of
-optional parameters with `NA_character_` placeholders or default values.
+Convenience accessor based on \code{\link[=otb_args_spec]{otb_args_spec()}}. Returns a named list of
+optional parameters with \code{NA_character_} placeholders or default values.
 
-Creates a command list suitable for [runOTB()], with mandatory parameters
-always present as `NA_character_` placeholders. Optional parameters can be
-omitted, filled with defaults, or included as `NA_character_`.
+Creates a command list suitable for \code{\link[=runOTB]{runOTB()}}, with mandatory parameters
+in active choice branches present as \code{NA_character_} placeholders. In
+\code{"defaults"} mode, mandatory parameters with defaults use those defaults and
+optional parameters are included only when they have defaults. \code{"all_na"}
+includes every active optional parameter as a placeholder.
+The list carries an \code{otb_spec} attribute used by \code{\link[=runOTB]{runOTB()}} to validate values
+and re-evaluate choice branches after edits.
 
 Prints a compact overview (help line count, parameter count) and the full
 normalized parameter spec table.
 
-Updates `cmd[[key]]` to a normalized output path. If the parameter is pixel-typed
-(`[pixel]` in OTB help), the value is set as `c(path, pixel_type)`.
+Updates \code{cmd[[key]]} to a normalized output path. If the parameter is pixel-typed
+(\verb{[pixel]} in OTB help), the value is set as \code{c(path, pixel_type)}.
 }
 \details{
-The functions in this family are **non-invasive**: they do not mutate `PATH`
+The functions in this family are \strong{non-invasive}: they do not mutate \code{PATH}
 or global environment variables. They rely on a valid OTB descriptor as
-returned by [linkOTB()]. On Linux/macOS the implementation expects a working
-launcher (`gili$launcher`) and uses an explicit environment map internally.
+returned by \code{\link[=linkOTB]{linkOTB()}}. Introspection currently stops on Windows. The examples
+therefore run only on non-Windows systems with \code{LINK2GI_OTB_BIN} configured.
+On Linux/macOS the implementation expects a working
+launcher (\code{gili$launcher}) and uses an explicit environment map internally.
 
 The common command representation is a list where:
-- `cmd[[1]]` is the application name (character scalar), e.g. `"DimensionalityReduction"`.
-- subsequent named entries represent CLI parameters **without** a leading dash,
-  e.g. `cmd[["in"]]`, `cmd[["out"]]`, `cmd[["method"]]`.
-- values are character scalars, `NA_character_` (placeholder), or for pixel-typed
-  output parameters a character vector `c(path, pixel_type)`.
+\itemize{
+\item \code{cmd[[1]]} is the application name (character scalar), e.g. \code{"DimensionalityReduction"}.
+\item subsequent named entries represent CLI parameters \strong{without} a leading dash,
+e.g. \code{cmd[["in"]]}, \code{cmd[["out"]]}, \code{cmd[["method"]]}.
+\item values are character scalars, \code{NA_character_} (placeholder), or for pixel-typed
+output parameters a character vector \code{c(path, pixel_type)}.
+\item templates carry their parameter spec and automatic defaults in attributes;
+these attributes are never passed to the CLI. A legacy list-valued \verb{$help}
+is also treated as metadata, while character-valued \code{help} remains a CLI key.
+}
+
+The spec distinguishes OTB's \code{mandatory} declaration, \code{has_default}, and
+\code{required} (active mandatory parameters without defaults). Choice branches are
+inferred from selector keys and enumerated choices in help. Unknown branches
+are omitted from templates. At execution, active branches are recomputed from
+edited selector values. Unchanged automatic defaults in inactive branches are
+discarded; explicitly changed inactive parameters cause an error.
 
 This function performs basic checks on directory existence and overwrite policy.
 }
 \section{Introspection}{
 
-- [otb_capabilities()] returns the raw help text and a parsed parameter table.
-- [otb_args_spec()] normalizes the parsed table into a stable schema used by
-  the helper functions below.
+\itemize{
+\item \code{\link[=otb_capabilities]{otb_capabilities()}} returns the raw help text and a parsed parameter table.
+\item \code{\link[=otb_args_spec]{otb_args_spec()}} normalizes the parsed table into a stable schema used by
+the helper functions below.
+}
 }
 
 \section{Command helpers}{
 
-- [otb_required()], [otb_required_with_output()], [otb_optional()]
-- [otb_build_cmd()] creates a template command list using the spec.
-- [otb_set_out()] sets/validates an output parameter path (optionally pixel-typed).
-- [otb_show()] prints a compact overview for interactive use.
+\itemize{
+\item \code{\link[=otb_required]{otb_required()}}, \code{\link[=otb_required_with_output]{otb_required_with_output()}}, \code{\link[=otb_optional]{otb_optional()}}
+\item \code{\link[=otb_build_cmd]{otb_build_cmd()}} creates a template command list using the spec.
+\item \code{\link[=otb_set_out]{otb_set_out()}} sets/validates an output parameter path (optionally pixel-typed).
+\item \code{\link[=otb_show]{otb_show()}} prints a compact overview for interactive use.
+}
 }
 
+\examples{
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
+
+  # Discovery returns application names; capabilities describe ONE application.
+  applications <- link2GI::parseOTBAlgorithms(otb)
+  print(grep("Edge|Dimensionality", applications, value = TRUE))
+  caps <- link2GI::otb_capabilities("DimensionalityReduction", otb)
+  spec <- link2GI::otb_args_spec("DimensionalityReduction", otb)
+  print(spec[, c("key", "mandatory", "has_default", "active", "required")])
+
+  required <- link2GI::otb_required("DimensionalityReduction", otb)
+  required_with_output <- link2GI::otb_required_with_output("DimensionalityReduction", otb)
+  optional <- link2GI::otb_optional("DimensionalityReduction", otb)
+  print(required)
+  print(required_with_output)
+  overview <- link2GI::otb_show("EdgeExtraction", otb)
+}
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
+
+  # PCA needs multiple input bands to produce three components.
+  # Synthetic data keeps this example small and independent of downloads.
+  set.seed(42)
+  input <- terra::rast(nrows = 12, ncols = 12, nlyrs = 4)
+  terra::values(input) <- matrix(stats::runif(12 * 12 * 4), ncol = 4)
+  workdir <- tempfile("link2gi pca ")
+  dir.create(workdir)
+  infile <- file.path(workdir, "input image.tif")
+  terra::writeRaster(input, infile)
+
+  cmd <- link2GI::otb_build_cmd(
+    "DimensionalityReduction", otb, include_optional = "defaults"
+  )
+  cmd[["in"]] <- infile
+  cmd$method <- "pca"
+  cmd$nbcomp <- 3
+  cmd <- link2GI::otb_set_out(cmd, otb, path = file.path(workdir, "pca image.tif"))
+
+  # Store the full command, including the Unix environment, for inspection.
+  pca_command <- link2GI::runOTB(cmd, otb, retCommand = TRUE)
+  pca_result <- link2GI::runOTB(cmd, otb, retRaster = TRUE)
+  print(terra::nlyr(pca_result))
+
+  # Re-running with retRaster=FALSE returns the output path instead.
+  pca_paths <- link2GI::runOTB(cmd, otb, retRaster = FALSE)
+  print(basename(pca_paths))
+}
+}
 \seealso{
-[linkOTB()], [runOTB()], [runOTB_isolated()]
+\code{\link[=linkOTB]{linkOTB()}}, \code{\link[=runOTB]{runOTB()}}, \code{\link[=runOTB_isolated]{runOTB_isolated()}}
 }

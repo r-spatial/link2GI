@@ -1,0 +1,45 @@
+
+This is the DimensionalityReduction application, version 9.1.1
+
+Perform Dimension reduction of the input image.
+Tags: Image Filtering Dimensionality Reduction 
+
+Performs dimensionality reduction on input image. PCA,NA-PCA,MAF,ICA methods are available. It is also possible to compute the inverse transform to reconstruct the image and to optionally export the transformation matrix to a text file.
+
+Parameters: 
+MISSING -in                        <string>         Input Image  (mandatory)
+        -out                       <string> [pixel] Output Image  [pixel=uint8/uint16/int16/uint32/int32/float/double/cint16/cint32/cfloat/cdouble] (default value is float) (optional, off by default)
+        -rescale                   <string>         Rescale Output [no/minmax] (optional, off by default, default value is no)
+        -rescale.minmax.outmin     <float>          Output min value  (mandatory, default value is 0)
+        -rescale.minmax.outmax     <float>          Output max value  (mandatory, default value is 255)
+        -outinv                    <string> [pixel]  Inverse Output Image  [pixel=uint8/uint16/int16/uint32/int32/float/double/cint16/cint32/cfloat/cdouble] (default value is float) (optional, off by default)
+        -method                    <string>         Algorithm [pca/napca/maf/ica] (mandatory, default value is pca)
+        -method.pca.outeigenvalues <string>         Output file containing eigenvalues (txt format)  (optional, off by default)
+        -method.pca.whiten         <boolean>        Perform pca whitening  (optional, on by default, default value is true)
+        -method.napca.radiusx      <int32>          Set the x radius of the sliding window  (mandatory, default value is 1)
+        -method.napca.radiusy      <int32>          Set the y radius of the sliding window  (mandatory, default value is 1)
+        -method.ica.iter           <int32>          number of iterations  (optional, off by default, default value is 20)
+        -method.ica.mu             <float>          Give the increment weight of W in [0, 1]  (optional, off by default, default value is 1)
+        -method.ica.g              <string>         Nonlinearity [tanh/exp/u3] (mandatory, default value is tanh)
+        -nbcomp                    <int32>          Number of Components  (optional, off by default, default value is 0)
+        -normalize                 <boolean>        Center and reduce data  (mandatory, default value is false)
+        -outmatrix                 <string>         Transformation matrix output (text format)  (optional, off by default)
+        -bv                        <float>          Background Value  (optional, off by default)
+        -ram                       <int32>          Available RAM (MB)  (optional, off by default, default value is 256)
+        -progress                  <boolean>        Report progress 
+        -help                      <string list>    Display long help (empty list), or help for given parameters keys
+
+Use -help param1 [... paramN] to see detailed documentation of those parameters.
+
+Examples: 
+otbcli_DimensionalityReduction -in cupriteSubHsi.tif -out FilterOutput.tif -method pca
+
+Authors: 
+OTB-Team
+
+Limitations: 
+This application does not provide the inverse transform and the transformation matrix export for the MAF. the background value option is not supported for MAF and ICA.
+
+See also: 
+"Kernel maximum autocorrelation factor and minimum noise fraction transformations," IEEE Transactions on Image Processing, vol. 20, no. 3, pp. 612-624, (2011)
+

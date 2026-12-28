@@ -3,9 +3,9 @@
 ## All functions
 
 - [`createFolders()`](https://r-spatial.github.io/link2GI/reference/createFolders.md)
-  : Compile folder list and create folders
+  : Calculate or create project directories
 - [`findOTB()`](https://r-spatial.github.io/link2GI/reference/findOTB.md)
-  : Locate Orfeo ToolBox (OTB) installations
+  : Locate Orfeo ToolBox installations
 - [`gdal_build_args()`](https://r-spatial.github.io/link2GI/reference/gdal_build_args.md)
   : Assemble args from a skeleton and a named list
 - [`gdal_context()`](https://r-spatial.github.io/link2GI/reference/gdal_context.md)
@@ -22,7 +22,7 @@
   : Converts from an existing \`GRASS\` environment an arbitrary vector
   dataset into a sf object
 - [`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
-  : Simple creation and reproduction of an efficient project environment
+  : Create a project scaffold
 - [`linkGDAL()`](https://r-spatial.github.io/link2GI/reference/linkGDAL.md)
   : Locate and set up 'GDAL' API bindings
 - [`linkGRASS()`](https://r-spatial.github.io/link2GI/reference/linkGRASS.md)
@@ -54,11 +54,11 @@
 - [`saveEnvi()`](https://r-spatial.github.io/link2GI/reference/saveEnvi.md)
   : Saves data in rds format and adds a yaml metadata file.
 - [`searchOTBW()`](https://r-spatial.github.io/link2GI/reference/searchOTBW.md)
-  : Search for OTB installations on Windows (bounded, cmd-free)
+  : Search for OTB installations on Windows
 - [`setupProj()`](https://r-spatial.github.io/link2GI/reference/setupProj.md)
-  : Setup project folder structure
+  : Reconstruct a project's directories and runtime setup
 - [`setup_default()`](https://r-spatial.github.io/link2GI/reference/setup_default.md)
-  : Define working environment default settings
+  : Inspect project presets and resolve library lists
 - [`sf2gvec()`](https://r-spatial.github.io/link2GI/reference/sf2gvec.md)
   : Write sf object directly to \`GRASS\` vector utilising an existing
   or creating a new GRASS environment

@@ -29,7 +29,7 @@ Under the hood this uses the NEW Self-describing API:
 \examples{
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
   cmd <- link2GI::parseOTBFunction("EdgeExtraction", otb)

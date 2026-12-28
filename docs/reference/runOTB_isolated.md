@@ -1,7 +1,7 @@
 # Execute an OTB application in an isolated OTB environment (mainly Windows)
 
-- Windows: dot-sources `otbenv.ps1` (preferred) or calls `otbenv.bat`,
-  then runs `otbcli` within the same shell session.
+- Windows: loads `otbenv.ps1` (preferred) or calls `otbenv.bat`, then
+  runs the native OTB launcher in the resulting child environment.
 
 - Linux/macOS: delegates to
   [`runOTB()`](https://r-spatial.github.io/link2GI/reference/runOTB.md)
@@ -49,7 +49,7 @@ failures raise a `link2gi_process_error` as in
 ``` r
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
   cmd <- link2GI::parseOTBFunction("EdgeExtraction", otb)

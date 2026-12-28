@@ -20,12 +20,17 @@ Imports:
   yaml,
   terra,
   methods,
-  rstudioapi,
-  renv,
   jsonlite
-SystemRequirements: GNU make 
+SystemRequirements: POSIX find (Unix); PowerShell (Windows OTB calls);
+  optional external installations of OTB, GDAL, GRASS GIS, SAGA GIS and Git
 RoxygenNote: 7.3.3
 Suggests: 
+    renv,
+    rstudioapi,
+    rprojroot,
+    data.table,
+    RColorBrewer,
+    mapview,
     knitr,
     rmarkdown,
     sp,

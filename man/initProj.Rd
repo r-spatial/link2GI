@@ -2,7 +2,7 @@
 % Please edit documentation in R/initProj.R
 \name{initProj}
 \alias{initProj}
-\title{Simple creation and reproduction of an efficient project environment}
+\title{Create a project scaffold}
 \usage{
 initProj(
   root_folder = ".",
@@ -21,78 +21,74 @@ initProj(
 )
 }
 \arguments{
-\item{root_folder}{root directory of the project.}
+\item{root_folder}{Root directory of the new project.}
 
-\item{folders}{list of sub folders within the project directory that will be created.}
+\item{folders}{Additional relative folders.}
 
-\item{init_git}{logical: init git repository in the project directory.}
+\item{init_git}{Initialize Git when \code{TRUE}; disabled by default.}
 
-\item{init_renv}{logical: init renv in the project directory.}
+\item{init_renv}{Initialize renv when \code{TRUE}; disabled by default.}
 
-\item{code_subfolder}{sub folders for scripts and functions within the project directory that will be created. The
-folders src, src/functions and src/config are mandatory.}
+\item{code_subfolder}{Additional code directories. \code{src}, \code{src/functions}, and \code{src/configs} are always included.}
 
-\item{global}{logical: export path strings as global variables?}
+\item{global}{Export folder variables when \code{TRUE}.}
 
-\item{openproject}{default NULL if TRUE the project is opened in a new session}
+\item{openproject}{Open the generated project using rstudioapi when \code{TRUE}.}
 
-\item{newsession}{open project in a new session? default is FALSE}
+\item{newsession}{Open a new RStudio session; default \code{TRUE}.}
 
-\item{standard_setup}{select one of the predefined settings c('base', 'baseSpatial', 'advancedSpatial'). 
-In this case, only the name of the base folder is required, but individual additional 
-folders can be specified under 'folders' 
-name of the git repository must be supplied to the function.}
+\item{standard_setup}{One of \code{base}, \code{baseSpatial}, \code{advancedSpatial}, or a custom YAML preset name. \code{NULL} selects \code{base}.}
 
-\item{loc_name}{NULL by default, defines the research area of the analysis in the data folder as a subfolder and serves as a code tag}
+\item{loc_name}{Optional site name within data, docs and temporary directories.}
 
-\item{ymlFN}{filename for a yaml file containing a non standard_setup}
+\item{ymlFN}{YAML file for a custom preset.}
 
-\item{appendlibs}{vector with the  names of libraries that are required for the initial project.
-settings required for the project, such as additional libraries, optional settings, 
-colour schemes, etc. Important: It should not be used to control the runtime
-parameters of the scripts.  This file is not read in automatically, even if 
-it is located in the 'fcts_folder' folder.}
+\item{appendlibs}{Additional package names; empty strings are ignored.}
 
-\item{OpenFiles}{default NULL}
+\item{OpenFiles}{Reserved for RStudio project-template metadata.}
 }
 \value{
-dirs, i.e. a list containing the project paths.
+A named list of project folder paths.
 }
 \description{
-Set up the project environment with a defined folder structure, an RStudio project, initial scripts and configuration files and optionally with Git and Renv support.
+Create folders, an RStudio project, configuration files and processing scripts.
+The start script \code{src/main-control.R} finds the project root and sources
+\verb{src/functions/000_setup.R} once. Preset and additional packages are loaded;
+missing project packages are installed by \code{\link[=setupProj]{setupProj()}}. Use the \code{base} preset
+for a minimal project needing only link2GI, yaml, and rprojroot.
 }
 \details{
-The function uses [setupProj] for setting up the folders. Once the project is creaeted, manage the overall
-configuration of the project by the `src/functions/000_settings.R script`. It is sourced at the begining of the
-template scripts that are created by default. Define additional constans, required libraries etc. in the
-000_settings.R at any time. If additonal folders are required later, just add them manually. They will be parsed as
-part of the 000_settings.R and added to a variable called dirs that allows easy acces to any of the folders. Use
-this variable to load/save data to avoid any hard coded links in the scripts except the top-level root folder which
-is defined once in the main control script located at src/main.R.
-}
-\note{
-For yaml based setup you need to use one of the default configurations 
-c('base', 'baseSpatial','advancedSpatial') or you provide a yaml file this 
-MUST contain the standard_setup arguments, where \code{ mysetup} is the yaml root, all other items are mandatory keywords that can be filled in as needed.  
- \preformatted{
-mysetup:
-  dataFolder:  
-  docsFolder:  
-  tmpFolder:   
-  init_git: true/false 
-  init_renv: true/false 
-  code_subfolder: ['src', 'src/functions' , 'src/config'] 
-  global: true/false 
-  libs: 
-  create_folders: true/false
-  files:
-}
-   Alternatively you may set default_setup to NULL and provide the arguments via command line.
+Git, renv and opening RStudio are opt-in. The optional packages renv and
+rstudioapi are checked only when their features are requested. Existing
+projects should use \code{\link[=setupProj]{setupProj()}} rather than running this generator again.
 }
 \examples{
-\dontrun{
-root_folder <- tempdir() # Mandatory, variable must be in the R environment.
-dirs <- initProj(root_folder = root_folder, standard_setup = 'baseSpatial')
-}
+# Inspect the preset and calculate paths without creating directories.
+settings <- link2GI::setup_default("advancedSpatial")
+print(utils::head(settings$libs))
+preview_root <- tempfile("link2gi folder preview ")
+folder_preview <- link2GI::createFolders(
+  preview_root, folders = c("data/run", "docs/figures"), create_folders = FALSE
+)
+print(names(folder_preview))
 
+# The base preset needs only link2GI, yaml and rprojroot.
+project_example <- NULL
+if (requireNamespace("rprojroot", quietly = TRUE)) {
+  project_example <- local({
+    root <- tempfile("link2gi base project ")
+    dirs <- link2GI::initProj(
+      root_folder = root, standard_setup = "base", appendlibs = character(),
+      init_git = FALSE, init_renv = FALSE, openproject = FALSE
+    )
+    # Opening the generated .Rproj in RStudio normally sets this directory.
+    previous <- getwd()
+    on.exit(setwd(previous), add = TRUE)
+    setwd(root)
+    env <- new.env(parent = globalenv())
+    sys.source(file.path(root, "src", "main-control.R"), envir = env)
+    list(root = root, dirs = dirs, config = env$config_master)
+  })
+  print(names(project_example$dirs))
+}
 }

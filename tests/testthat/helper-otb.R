@@ -2,6 +2,15 @@ otb_fixture <- function() {
   readLines(testthat::test_path("fixtures", "otb", "DimensionalityReduction-9.1.1.txt"))
 }
 
+readable_otb_preview <- function(command) {
+  if (!grepl("-EncodedCommand", command, fixed = TRUE)) return(command)
+  token <- utils::tail(strsplit(command, "[[:space:]]+")[[1]], 1L)
+  token <- gsub("^[\"']|[\"']$", "", token)
+  raw <- jsonlite::base64_dec(token)
+  script <- iconv(list(raw), from = "UTF-16LE", to = "UTF-8")[[1]]
+  gsub('"', "", script, fixed = TRUE)
+}
+
 local_otb_fixture <- function(.local_envir = parent.frame()) {
   testthat::local_mocked_bindings(
     .otb_help_text = function(...) otb_fixture(),

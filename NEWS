@@ -1,5 +1,12 @@
 ## link2GI 0.7-4 (development)
 
+### Installation discovery and projects
+- Share bounded OTB search and deterministic version/type selection across platforms; accept root-only overrides and launcher-only bundles.
+- Route Windows OTB help and execution through an isolated PowerShell environment and native argument handling; include Windows runtime tests.
+- Add macOS loader paths and multiarch application directories; correct the GRASS configuration fallback.
+- Make renv and rstudioapi optional; declare example and project bootstrap dependencies.
+- Resolve preset library references, preserve additional packages, honor folder dry runs, and test generated project startup and phase configuration.
+
 ### Examples and documentation
 - Share executable OTB/GDAL examples between function help, articles, and tests.
 - Replace invalid discovery and single-band PCA examples; document actual return values and platform limits.

@@ -14,7 +14,9 @@ testthat::test_that("runOTB retCommand is deterministic for identical cmd", {
   )
   
   s1 <- link2GI::runOTB(cmd, gili = gili, retCommand = TRUE, quiet = TRUE)
+  s1 <- readable_otb_preview(s1)
   s2 <- link2GI::runOTB(cmd, gili = gili, retCommand = TRUE, quiet = TRUE)
+  s2 <- readable_otb_preview(s2)
   
   testthat::expect_identical(s1, s2)
 })

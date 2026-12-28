@@ -2,7 +2,7 @@ test_that("documented preview and argument examples run without external softwar
   withr::local_envvar(c(LINK2GI_OTB_BIN = "", LINK2GI_GDAL_BIN = ""))
   preview <- documentation_example("otb-preview")
   expect_type(preview$edge_command, "character")
-  expect_match(preview$edge_command, "edge image.tif", fixed = TRUE)
+  expect_match(readable_otb_preview(preview$edge_command), "edge image.tif", fixed = TRUE)
   args <- documentation_example("gdal-args")
   expect_identical(args$gdal_args, c("-of", "GTiff", "-ot", "Float32", "input image.tif", "output image.tif"))
 })
@@ -15,7 +15,6 @@ test_that("every changed CLI help topic has runnable, unconfigured examples", {
 })
 
 test_that("the actual OTB documentation examples produce the documented results", {
-  skip_on_os("windows")
   bin <- Sys.getenv("LINK2GI_TEST_OTB_BIN", unset = Sys.getenv("LINK2GI_OTB_BIN"))
   skip_if(!nzchar(bin), "Set LINK2GI_TEST_OTB_BIN to execute the OTB documentation examples")
   withr::local_envvar(c(LINK2GI_OTB_BIN = bin))
@@ -69,10 +68,20 @@ test_that("generated help examples execute with configured external binaries", {
   otb <- Sys.getenv("LINK2GI_TEST_OTB_BIN", unset = Sys.getenv("LINK2GI_OTB_BIN"))
   gdal <- Sys.getenv("LINK2GI_TEST_GDAL_BIN", unset = Sys.getenv("LINK2GI_GDAL_BIN"))
   skip_if(!nzchar(otb) && !nzchar(gdal), "Set the CLI test bin directories to exercise generated help")
-  if (.Platform$OS.type == "windows") otb <- ""
   withr::local_envvar(c(LINK2GI_OTB_BIN = otb, LINK2GI_GDAL_BIN = gdal))
   withr::local_seed(1)
   for (topic in documentation_topics) {
     expect_true(execute_documentation_rd(topic), info = topic)
   }
+})
+
+test_that("the documented project lifecycle starts the generated scaffold", {
+  skip_if_not_installed("rprojroot")
+  env <- documentation_example("project-workflow")
+  withr::defer(cleanup_documentation_example(env))
+  expect_false(dir.exists(env$preview_root))
+  expect_true(all(c("run", "figures") %in% names(env$folder_preview)))
+  expect_true(file.exists(file.path(env$project_example$root, "src", "main-control.R")))
+  expect_true(dir.exists(env$project_example$dirs$run))
+  expect_null(env$project_example$config$searchLocations$otb_searchLocation)
 })

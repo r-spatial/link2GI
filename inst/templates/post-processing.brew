@@ -1,14 +1,2 @@
-#' post-processing script
-#'
-#' Use this script for doing the post-processing.
-#'
-#' author [name], [email@com]
-#'
-
-
-# Read post-processing configuration
-config_master <- read_yaml(file = file.path(root_folder, "src/configs/post-processing.yml"))
-
-
-
-
+# post-processing configuration. The master configuration remains in config_master.
+config_postprocessing <- yaml::read_yaml(file.path(root_folder, "src", "configs", "post-processing.yml"))

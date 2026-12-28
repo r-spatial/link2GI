@@ -4,19 +4,21 @@
 \alias{searchOTBX}
 \title{Search recursively for valid OTB installation(s) on Linux/macOS}
 \usage{
-searchOTBX(MP = "default", quiet = TRUE)
+searchOTBX(MP = "default", quiet = TRUE, maxdepth = 8L)
 }
 \arguments{
-\item{MP}{Character. "default" expands to c("~","/opt","/usr/local","/usr").
+\item{MP}{Search roots; NULL or default uses the same roots as findOTB().
 Otherwise, one or more mountpoints/roots.}
 
 \item{quiet}{Logical.}
+
+\item{maxdepth}{Maximum directory depth, enforced before descending.}
 }
 \value{
 data.frame with OTB installations (or FALSE).
 }
 \description{
-Searches for an executable `otbcli` and validates presence of
-`otbApplicationLauncherCommandLine` in the same bin folder (or base/bin).
+Searches for executable OTB launchers, including standalone bundles without a
+generic otbcli wrapper. Does not use GNU-specific find options.
 }
 \keyword{internal}

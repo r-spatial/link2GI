@@ -2,20 +2,47 @@
 % Please edit documentation in R/otb_linux_search.R
 \name{findOTB}
 \alias{findOTB}
-\title{Locate Orfeo ToolBox (OTB) installations}
+\title{Locate Orfeo ToolBox installations}
 \usage{
 findOTB(searchLocation = NULL, quiet = TRUE)
 }
 \arguments{
-\item{searchLocation}{Character. On Linux: mountpoints/roots to search.
-If NULL, defaults to "default" which expands to c("~","/opt","/usr/local","/usr").}
+\item{searchLocation}{Optional character vector of search roots.}
 
-\item{quiet}{Logical.}
+\item{quiet}{Suppress search messages.}
 }
 \value{
-data.frame of installations or FALSE.
+Installation table with binDir, baseDir, otbCmd, envScript, launcher,
+installation_type and version, or FALSE on Unix when no installation is found.
 }
 \description{
-Dispatcher that calls the OS-specific search function and returns a
-normalized installations table.
+Search without changing the environment. The default roots include
+LINK2GI_OTB_BIN, OTB_INSTALL_DIR, a launcher found on PATH, user apps and
+conventional system directories. linkOTB() uses the same defaults.
+Traversal is portable to Linux, macOS and Windows and is bounded to eight
+directory levels. Explicit bin or root paths avoid a broad search.
+}
+\examples{
+# Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (nzchar(otb_bin)) {
+  otb <- link2GI::linkOTB(bin_OTB = otb_bin)
+  stopifnot(isTRUE(otb$exist))
+
+  installations <- link2GI::findOTB(searchLocation = otb_bin)
+
+  # Discovery returns application names; capabilities describe ONE application.
+  applications <- link2GI::parseOTBAlgorithms(otb)
+  print(grep("Edge|Dimensionality", applications, value = TRUE))
+  caps <- link2GI::otb_capabilities("DimensionalityReduction", otb)
+  spec <- link2GI::otb_args_spec("DimensionalityReduction", otb)
+  print(spec[, c("key", "mandatory", "has_default", "active", "required")])
+
+  required <- link2GI::otb_required("DimensionalityReduction", otb)
+  required_with_output <- link2GI::otb_required_with_output("DimensionalityReduction", otb)
+  optional <- link2GI::otb_optional("DimensionalityReduction", otb)
+  print(required)
+  print(required_with_output)
+  overview <- link2GI::otb_show("EdgeExtraction", otb)
+}
 }

@@ -199,12 +199,6 @@ otb_capabilities <- function(algo, gili = NULL, include_param_help = FALSE)  {
     stop("No valid OTB installation found (gili$exist is FALSE).")
   }
   
-  sys <- Sys.info()[["sysname"]]
-  
-  if (identical(sys, "Windows")) {
-    stop("Windows implementation not loaded in Linux-only phase.")
-  }
-  
   txt <- .otb_help_text(gili, algo)
   params <- .otb_parse_parameters_block(txt)
   if (!nrow(params)) {
@@ -492,7 +486,4 @@ otb_set_out <- function(cmd, gili = NULL, key = "out", path,
   cmd
 }
 
-# Footer
-# - Neu-Workflow (C): Linux-only Phase -> Windows stop() in capabilities.
-# - Alle Parser/Spec-Funktionen hängen an .otb_help_text() (launcher+env).
-# - Keine Abhängigkeit von parseOTBFunction/parseOTBAlgorithms nötig.
+# Help acquisition is platform-specific; parsing and command metadata are shared.

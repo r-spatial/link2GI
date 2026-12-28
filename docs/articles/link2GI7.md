@@ -115,9 +115,9 @@ sudo apt update
 sudo apt install qgis grass saga gdal-bin python3-qgis
 ```
 
-Good catch — you’re right. `otb` via distro packages is **almost always
-outdated** and often missing features. Here is a **clean, future-proof
-replacement text** you can drop into the vignette.
+Choose an OTB distribution with the applications and version needed by
+your workflow. Here is a **clean, future-proof replacement text** you
+can drop into the vignette.
 
 ------------------------------------------------------------------------
 

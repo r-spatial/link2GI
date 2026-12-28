@@ -78,7 +78,11 @@ If <code>NULL</code>, <code><a href="linkOTB.html">linkOTB()</a></code> is calle
 <dt id="arg-retraster">retRaster<a class="anchor" aria-label="anchor" href="#arg-retraster"></a></dt>
 <dd><p>Logical. If <code>TRUE</code>, return a <code><a href="https://rdrr.io/pkg/terra/man/SpatRaster-class.html" class="external-link">terra::SpatRaster</a></code> for the
 primary raster output (when detectable). If <code>FALSE</code>, return the output
-path(s). When no output is detectable, return an invisible status code.</p></dd>
+path(s). When no output is detectable, return an invisible status code.
+On Windows, both runners use the same child-process environment and native
+argument handling. runOTB_isolated() additionally requires an environment
+script. Command previews use an encoded PowerShell payload to preserve literal
+arguments, including quotes and percent signs.</p></dd>
 
 
 <dt id="arg-retcommand">retCommand<a class="anchor" aria-label="anchor" href="#arg-retcommand"></a></dt>
@@ -136,7 +140,7 @@ process finishes.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> otbApplicationLauncherCommandLine EdgeExtraction -in 'input image.tif' -out 'edge image.tif' float -filter touzi </span>
 <span class="r-in"><span><span class="co"># Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.</span></span></span>
 <span class="r-in"><span><span class="va">otb_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"LINK2GI_OTB_BIN"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">.Platform</span><span class="op">$</span><span class="va">OS.type</span> <span class="op">!=</span> <span class="st">"windows"</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="linkOTB.html">linkOTB</a></span><span class="op">(</span>bin_OTB <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">otb</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>

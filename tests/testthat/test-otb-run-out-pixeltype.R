@@ -12,6 +12,7 @@ testthat::test_that("runOTB serializes pixel-typed outputs as two CLI tokens", {
   )
   
   s <- link2GI::runOTB(cmd, gili = gili, retCommand = TRUE, quiet = TRUE)
+  s <- readable_otb_preview(s)
   
   # must contain: -out out.tif float (in this order)
   testthat::expect_true(grepl("-out", s, fixed = TRUE))

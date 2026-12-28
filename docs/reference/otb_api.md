@@ -170,9 +170,9 @@ The functions in this family are **non-invasive**: they do not mutate
 `PATH` or global environment variables. They rely on a valid OTB
 descriptor as returned by
 [`linkOTB()`](https://r-spatial.github.io/link2GI/reference/linkOTB.md).
-Introspection currently stops on Windows. The examples therefore run
-only on non-Windows systems with `LINK2GI_OTB_BIN` configured. On
-Linux/macOS the implementation expects a working launcher
+Examples run when `LINK2GI_OTB_BIN` is configured. Windows help queries
+use PowerShell and the detected OTB environment script in a child
+process. On Linux/macOS the implementation expects a working launcher
 (`gili$launcher`) and uses an explicit environment map internally.
 
 The common command representation is a list where:
@@ -233,9 +233,11 @@ policy.
 ``` r
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
+
+  installations <- link2GI::findOTB(searchLocation = otb_bin)
 
   # Discovery returns application names; capabilities describe ONE application.
   applications <- link2GI::parseOTBAlgorithms(otb)
@@ -325,7 +327,7 @@ if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
 #>                 <NA>   <NA>   TRUE    FALSE
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
 

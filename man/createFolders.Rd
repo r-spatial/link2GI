@@ -3,27 +3,51 @@
 \name{createFolders}
 \alias{createFolders}
 \alias{createFolder}
-\title{Compile folder list and create folders}
+\title{Calculate or create project directories}
 \usage{
 createFolders(root_folder, folders, create_folders = TRUE)
 }
 \arguments{
-\item{root_folder}{root directory of the project.}
+\item{root_folder}{Project root directory.}
 
-\item{folders}{list of subfolders within the project directory.}
+\item{folders}{Relative subfolder paths.}
 
-\item{create_folders}{create folders if not existing already.}
+\item{create_folders}{If \code{FALSE}, only return paths and create no directories.}
 }
 \value{
-List with folder paths and names.
+A named list of folder paths, for example \code{dirs$run} for \code{"data/run"}.
 }
 \description{
-Compile folder list with absolut paths and create folders if
-necessary.
+Return named absolute paths. Trailing separators and repeated paths are
+normalized; matching basenames receive parent-name prefixes.
 }
 \examples{
-\dontrun{
- createFolders(root_folder = tempdir(), folders = c('data/', 'data/tmp/'))
+# Inspect the preset and calculate paths without creating directories.
+settings <- link2GI::setup_default("advancedSpatial")
+print(utils::head(settings$libs))
+preview_root <- tempfile("link2gi folder preview ")
+folder_preview <- link2GI::createFolders(
+  preview_root, folders = c("data/run", "docs/figures"), create_folders = FALSE
+)
+print(names(folder_preview))
+
+# The base preset needs only link2GI, yaml and rprojroot.
+project_example <- NULL
+if (requireNamespace("rprojroot", quietly = TRUE)) {
+  project_example <- local({
+    root <- tempfile("link2gi base project ")
+    dirs <- link2GI::initProj(
+      root_folder = root, standard_setup = "base", appendlibs = character(),
+      init_git = FALSE, init_renv = FALSE, openproject = FALSE
+    )
+    # Opening the generated .Rproj in RStudio normally sets this directory.
+    previous <- getwd()
+    on.exit(setwd(previous), add = TRUE)
+    setwd(root)
+    env <- new.env(parent = globalenv())
+    sys.source(file.path(root, "src", "main-control.R"), envir = env)
+    list(root = root, dirs = dirs, config = env$config_master)
+  })
+  print(names(project_example$dirs))
 }
-# Create folder list and set variable names pointing to the path values
 }

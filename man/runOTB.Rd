@@ -21,7 +21,11 @@ If \code{NULL}, \code{\link[=linkOTB]{linkOTB()}} is called.}
 
 \item{retRaster}{Logical. If \code{TRUE}, return a \code{terra::SpatRaster} for the
 primary raster output (when detectable). If \code{FALSE}, return the output
-path(s). When no output is detectable, return an invisible status code.}
+path(s). When no output is detectable, return an invisible status code.
+On Windows, both runners use the same child-process environment and native
+argument handling. runOTB_isolated() additionally requires an environment
+script. Command previews use an encoded PowerShell payload to preserve literal
+arguments, including quotes and percent signs.}
 
 \item{retCommand}{Logical. If \code{TRUE}, do not execute; return the exact CLI
 command string that would be run, including the explicit Unix environment.
@@ -83,7 +87,7 @@ edge_command <- link2GI::runOTB(edge_cmd, otb_preview, retCommand = TRUE)
 cat(edge_command, "\n")
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
 

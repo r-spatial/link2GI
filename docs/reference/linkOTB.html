@@ -85,7 +85,7 @@ This function is non-invasive: it does NOT modify PATH or ENV.</p>
 
 
 <dt id="arg-root-otb">root_OTB<a class="anchor" aria-label="anchor" href="#arg-root-otb"></a></dt>
-<dd><p>Optional. Path to the OTB installation root directory.</p></dd>
+<dd><p>Optional OTB root. If bin_OTB is omitted, its bin subdirectory is used.</p></dd>
 
 
 <dt id="arg-type-otb">type_OTB<a class="anchor" aria-label="anchor" href="#arg-type-otb"></a></dt>
@@ -93,11 +93,11 @@ This function is non-invasive: it does NOT modify PATH or ENV.</p>
 
 
 <dt id="arg-searchlocation">searchLocation<a class="anchor" aria-label="anchor" href="#arg-searchlocation"></a></dt>
-<dd><p>Optional search location for autodetect (e.g. mountpoint).</p></dd>
+<dd><p>Search roots for autodetection. <code>NULL</code> uses the same bounded roots as <code><a href="findOTB.html">findOTB()</a></code>.</p></dd>
 
 
 <dt id="arg-ver-select">ver_select<a class="anchor" aria-label="anchor" href="#arg-ver-select"></a></dt>
-<dd><p>Selection logic: FALSE = newest, TRUE = interactive, numeric = row index.</p></dd>
+<dd><p><code>FALSE</code> selects the newest numeric version (ties use lexical path order); <code>TRUE</code> prompts in interactive sessions; a positive integer selects a table row.</p></dd>
 
 
 <dt id="arg-quiet">quiet<a class="anchor" aria-label="anchor" href="#arg-quiet"></a></dt>
@@ -110,7 +110,7 @@ This function is non-invasive: it does NOT modify PATH or ENV.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A gili list describing the selected OTB installation.</p>
+    <p>A descriptor with launcher, environment script, path aliases, selected_version and the installations table. A nonmatching type filter returns exist=FALSE.</p>
     </div>
 
     <div class="section level2">

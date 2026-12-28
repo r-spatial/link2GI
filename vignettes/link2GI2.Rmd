@@ -41,7 +41,7 @@ grass <- link2GI::findGRASS(searchLocation = "C:/")
 otb <- link2GI::findOTB(searchLocation = "C:/")
 } else { 
 grass <- link2GI::findGRASS(searchLocation = "/usr/bin",quiet = FALSE)
-otb <- link2GI::findOTB(searchLocation = "~/apps/otb911/",quiet = FALSE)
+otb <- link2GI::findOTB(searchLocation = "~/apps/", quiet = FALSE)
 }
 grass
 otb
@@ -225,7 +225,7 @@ The full disk search can be tedious, especially on Windows it can easily take 10
 
 ```{r, eval=FALSE}
 # Link the GRASS installation and define the search location
- linkGRASS(nc, search_path = "~/apps/otb911")
+ linkGRASS(nc, search_path = "/usr/bin")
 ```
 
 If  you already did a full search and kow your installation fo example using the command `findGRASS` you can use the result directly for linking.
@@ -328,8 +328,8 @@ Setting up `GRASS` manually with spatial parameters of the meuse data
 # A typical use case for the Orfeo Toolbox wrapper
 
 Set `LINK2GI_OTB_BIN` to the bin directory of your OTB installation. The following
-examples run on non-Windows systems when that variable is set. The current
-introspection API does not yet support Windows.
+examples run when that variable is set. Windows uses PowerShell and the detected
+OTB environment script for the same parser and command interface.
 
 The first script lists application names with `parseOTBAlgorithms()`, then passes
 one explicit application name to `otb_capabilities()`. A capabilities call cannot

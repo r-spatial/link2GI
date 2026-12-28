@@ -1,313 +1,111 @@
 # Create reproducible project structures in link2GI
 
-Reproducible projects in R require three things to be **explicit** and
-**stable**:
-
-1.  **Package state** - which packages and versions are used
-2.  **Filesystem layout** - where data, outputs, configuration, and code
-    live
-3.  **Execution entry points** - which scripts define the workflow
-
-General-purpose tools such as `renv`, `usethis`, or `here` address parts
-of this problem. Project-template packages like `tinyProject`,
-`prodigenr`, or `workflowr` provide predefined directory layouts and
-conventions.
-
-`link2GI` addresses a more specific use case: projects that combine R
-with **external command-line geospatial software** (e.g. GDAL, OTB,
-GRASS, SAGA) and therefore depend on a **strict and reproducible
-directory and configuration structure** across operating systems.
-
-### Using the RStudio GUI
-
-Using RStudio, a new project can be created by simply selecting the
-***Create Project Structure (link2GI)*** template from the ***File -\>
-New Project -\> New Directory -\> New Project Wizard*** dialogue.
-
-![Animated demonstration of the link2GI GUI
-workflow](https://raw.githubusercontent.com/r-spatial/link2GI/master/figures/usegui.gif)
-
-Animated demonstration of the link2GI GUI workflow
-
-### Console Best-Practice Workflow
-
-This section provides a **minimal, canonical workflow** for spatial R
-projects using `link2GI`. It is intended as a **quick entry point**
-before the more detailed explanations below. However it will cover most
-standard demands
-
-#### Minimal recommended lifecycle
-
-1.  **Once**: create the project
-
-    ``` r
-    library(link2GI)
-    initProj("~/projects/example", standard_setup = "baseSpatial")
-    ```
-
-2.  **Always**: inside the project
-
-    ``` r
-    source("src/functions/000_setup.R")
-    ```
-
-##### Ad 1 - Project creation
-
-Run **outside** the project directory. This creates:
-
-- a fixed folder structure
-- an RStudio project
-- optional Git repository
-- optional `renv` environment
-- skeleton scripts and configuration files
-- opens the Rstudio session
-
-``` r
-library(link2GI)
-
-initProj(
-  root_folder    = "~/projects/my_spatial_project",
-  standard_setup = "baseSpatial",
-  init_git       = TRUE,
-  init_renv      = TRUE
-)
-```
-
-##### Ad 2 - Project entry point
-
-After opening the project, define your root_folder and run the created
-setup script. This defines:
-
-- all project paths (`dirs`)
-- required libraries
-- sourced helper functions
-
-``` r
-root_folder <-  getwd()
-source("src/functions/000_setup.R")
-```
-
-> **Important restrictions**
->
-> - **Do not** call
->   [`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
->   again — this duplicates folder-creation logic.
-> - **Do not** use [`setwd()`](https://rdrr.io/r/base/getwd.html).
-> - **Do not** hard-code absolute paths.
-> - **Do not** mix setup code with analysis logic.
-
-## Comprehensive Workflow Description and Design Principles
-
-- [`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
-  creates a project **once**.
-- [`setupProj()`](https://r-spatial.github.io/link2GI/reference/setupProj.md)
-  reconstructs its environment **every time**.
-
-All advanced features described below build on this principle.
-
-### Scope of `initProj()` in link2GI
-
 [`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
-is a **project creation function**, not a general runtime setup tool.
+creates a project once. The generated `src/main-control.R` finds the
+RStudio project root, reads the master YAML, and sources `000_setup.R`
+once.
+[`setupProj()`](https://r-spatial.github.io/link2GI/reference/setupProj.md)
+reconstructs directories and runtime settings for an existing project.
+Creating a project again from its current working directory raises an
+error; it does not intentionally create a nested copy.
 
-It is designed to be executed **once per project**, at creation time.
-Its responsibilities are limited to:
+## A complete executable lifecycle
 
-- creating a defined folder hierarchy,
-- generating initial scripts and configuration files,
-- optionally initializing `git` and `renv`,
-- writing an RStudio project file,
-- selecting a predefined structural setup (`base`, `baseSpatial`,
-  `advancedSpatial`, or YAML-based).
-
-After this step, the project exists as a **static on-disk structure**.
-
-### Separation of responsibilities: `initProj()` vs `setupProj()`
-
-A core design decision in `link2GI` is the strict separation between
-**project creation** and **project runtime setup**.
-
-| Function | Purpose |
-|----|----|
-| [`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md) | Create a new project on disk |
-| [`setupProj()`](https://r-spatial.github.io/link2GI/reference/setupProj.md) | Re-create the runtime environment of an existing project |
-
-#### `initProj()`
-
-- must be run **outside** the project directory,
-- creates folders, scripts, and configuration files,
-- must **not** be called again inside an existing project.
-
-Calling
-[`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
-from inside a project directory will create **nested duplicate folder
-trees**. This behaviour is intentional given its role as a project
-generator.
-
-#### `setupProj()`
-
-- is intended to be called **inside an existing project**,
-- ensures required folders exist,
-- loads libraries,
-- sources project-specific functions,
-- returns the `dirs` object.
-
-All runtime scripts (e.g. `main-control.R`, processing scripts, Quarto
-documents) should rely on
-[`setupProj()`](https://r-spatial.github.io/link2GI/reference/setupProj.md)—**never
-on
-[`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)**.
-
-### Default setups and configuration-driven structure
-
-`link2GI` ships with predefined structural setups stored in a YAML
-configuration file. These setups define:
-
-- logical data subfolders (`dataFolder`),
-- documentation folders (`docsFolder`),
-- temporary folders (`tmpFolder`),
-- code locations (`code_subfolder`),
-- required libraries,
-- optional `git` and `renv` initialisation.
-
-Defaults can be inspected programmatically:
+The example below is also used in the function help and tests. It first
+computes folder paths without creating them, then generates and starts a
+minimal project in a temporary directory. In normal use, open the
+generated `.Rproj` file and run `src/main-control.R`. The example
+temporarily changes the working directory to simulate opening that
+project, and restores it on exit.
 
 ``` r
-setup_default()
-setup_default()$baseSpatial
-```
-
-The defaults are **declarative**: they describe structure, not
-behaviour.
-
-### Creating a project from the console
-
-A minimal example using a predefined setup:
-
-``` r
-root_folder <- tempdir()
-dirs <- initProj(
-  root_folder    = root_folder,
-  standard_setup = "baseSpatial"
+# Inspect the preset and calculate paths without creating directories.
+settings <- link2GI::setup_default("advancedSpatial")
+print(utils::head(settings$libs))
+#> [1] "yaml"      "rprojroot" "here"      "fs"        "lubridate" "sf"
+preview_root <- tempfile("link2gi folder preview ")
+folder_preview <- link2GI::createFolders(
+  preview_root, folders = c("data/run", "docs/figures"), create_folders = FALSE
 )
+print(names(folder_preview))
+#> [1] "run"     "figures"
+
+# The base preset needs only link2GI, yaml and rprojroot.
+project_example <- NULL
+if (requireNamespace("rprojroot", quietly = TRUE)) {
+  project_example <- local({
+    root <- tempfile("link2gi base project ")
+    dirs <- link2GI::initProj(
+      root_folder = root, standard_setup = "base", appendlibs = character(),
+      init_git = FALSE, init_renv = FALSE, openproject = FALSE
+    )
+    # Opening the generated .Rproj in RStudio normally sets this directory.
+    previous <- getwd()
+    on.exit(setwd(previous), add = TRUE)
+    setwd(root)
+    env <- new.env(parent = globalenv())
+    sys.source(file.path(root, "src", "main-control.R"), envir = env)
+    list(root = root, dirs = dirs, config = env$config_master)
+  })
+  print(names(project_example$dirs))
+}
+#>  [1] "data"      "docs"      "tmp"       "source"    "results"   "clean"
+#>  [7] "run"       "figures"   "src"       "functions" "configs"
 ```
 
-This creates the full directory structure, initial scripts, and
-configuration files.
+`dirs$run` points to the `data/run` directory.
+`createFolders(..., create_folders=FALSE)` returns paths without
+creating directories. Trailing slashes and repeated folder requests do
+not create duplicate entries. For matching basenames such as `data/raw`
+and `docs/raw`, names include their parents (`data_raw` and `docs_raw`).
 
-### Customising a project at creation time
+## Packages and optional features
 
-Defaults can be extended during project creation:
+The `base` preset needs link2GI, yaml and rprojroot. The spatial presets
+request additional packages listed by
+[`setup_default()`](https://r-spatial.github.io/link2GI/reference/setup_default.md).
+References such as `@libs_full` are expanded before package loading and
+before the bootstrap script is written. Unknown or cyclic references
+raise an error. Empty package names are ignored.
 
-``` r
-dirs <- initProj(
-  root_folder    = "~/projects/my_project",
-  standard_setup = "baseSpatial",
-  folders        = c("data/raw/provider1", "docs/quarto"),
-  init_git       = TRUE,
-  init_renv      = TRUE
-)
-```
+[`setupProj()`](https://r-spatial.github.io/link2GI/reference/setupProj.md)
+loads requested libraries and installs missing ones. Additional
+`appendlibs` are preserved when a preset is selected. Install the
+required packages before working offline; project generation does not
+pin package versions automatically.
 
-This creates a project whose structure is the union of the selected
-default and the explicitly provided additions.
+Git and renv initialization are disabled by default. `init_git=TRUE`
+requires the Git executable. `init_renv=TRUE` requires the optional renv
+package, while `openproject=TRUE` requires rstudioapi and an available
+RStudio API. These packages are not needed merely to load link2GI or to
+create a base project.
 
-### Location tags (`loc_name`)
+## Generated files
 
-The optional `loc_name` argument introduces a second hierarchy level
-below `data/`, `docs/`, and `tmp/`.
+| Path                            | Purpose                                                                                                                            |
+|:--------------------------------|:-----------------------------------------------------------------------------------------------------------------------------------|
+| `src/main-control.R`            | Project entry point; locates the root and reads master configuration.                                                              |
+| `src/functions/000_setup.R`     | Defines relative folders and libraries and calls [`setupProj()`](https://r-spatial.github.io/link2GI/reference/setupProj.md) once. |
+| `src/configs/config-master.yml` | Optional GIS search paths and processing switches.                                                                                 |
+| `src/pre-processing.R`          | Reads `config_preprocessing`.                                                                                                      |
+| `src/processing.R`              | Reads `config_processing`.                                                                                                         |
+| `src/post-processing.R`         | Reads `config_postprocessing`.                                                                                                     |
 
-This is intended for workflows where a **single project manages multiple
-spatial sites or regions**. If this distinction is not required,
-`loc_name` should be left `NULL`.
+The phase scripts preserve `config_master`. YAML search locations are
+paths or `null`; YAML does not execute strings containing R function
+calls.
 
-### The role of `src/functions/000_setup.R`
+## Customization
 
-Every `link2GI` project contains a single environment bootstrap script:
-
-    src/functions/000_setup.R
-
-This script is a **contract**, not an example.
-
-Its responsibilities are:
-
-1.  define the project root folder,
-2.  define relative folder paths,
-3.  call
-    [`setupProj()`](https://r-spatial.github.io/link2GI/reference/setupProj.md)
-    **once**,
-4.  return the resulting `dirs` object.
-
-> **Important restrictions**
->
-> - call
->   [`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
->   again — this duplicates folder-creation logic.
-> - use [`setwd()`](https://rdrr.io/r/base/getwd.html).
-> - hard-code absolute paths.
-> - mix setup code with analysis logic.
-
-A minimal, correct structure is:
-
-``` r
-root_folder <- normalizePath(getwd(), winslash = "/", mustWork = TRUE)
-
-dirs <- setupProj(
-  root_folder    = root_folder,
-  folders        = c("data/source", "data/results", "docs/figures", "tmp"),
-  code_subfolder = c("src", "src/functions", "src/configs"),
-  libs           = c("terra", "sf", "dplyr", "link2GI"),
-  fcts_folder    = file.path(root_folder, "src", "functions")
-)
-
-dirs
-```
-
-### Template system and file generation
-
+Use `folders` and `appendlibs` in the initial
 [`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
-generates project files by applying
-[`brew::brew()`](https://rdrr.io/pkg/brew/man/brew.html) to templates
-shipped with the package.
+call to extend a preset. After project creation, edit `appendpaths` and
+`appendlibs` in `main-control.R` or the generated settings. Additional
+libraries and paths are merged with the preset rather than silently
+discarded. `loc_name` creates site-specific folders below data, docs and
+temporary directories.
 
-Templates are responsible **only for writing files**, not for managing
-runtime state.
-
-Each project uses exactly one setup template (selected via
-`standard_setup`) to generate `000_setup.R`.
-
-Maintaining multiple near-identical setup templates is discouraged. A
-recommended pattern is:
-
-- one canonical setup template,
-- multiple YAML presets describing different folder and library
-  combinations.
-
-### Common failure modes
-
-**Nested project directories**
-
-If a structure like this appears:
-
-    project/
-      data/
-      src/
-      project/
-        data/
-        src/
-
-then
-[`initProj()`](https://r-spatial.github.io/link2GI/reference/initProj.md)
-was executed inside an existing project or with an incorrect
-`root_folder`.
-
-This is expected behaviour for a project generator.
-
-**`dirs` pointing to unexpected locations**
-
-If `dirs` contains absolute paths outside the project directory, verify
-that:
-
-- `root_folder` is set to [`getwd()`](https://rdrr.io/r/base/getwd.html)
-  in `000_setup.R`,
-- folder definitions are relative, not absolute.
+For a custom YAML preset, provide its name with `standard_setup` and its
+file with `ymlFN`. A configuration may contain a named preset or a
+single settings list. Keep data and code paths relative to the project
+root.

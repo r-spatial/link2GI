@@ -1,15 +1,2 @@
-#' pre-processing script
-#'
-#' Use this script for doing the pre-processing.
-#'
-#' author [name], [email@com]
-#'
-
-
-# Read pre-processing configuration
-config_master <- read_yaml(file = file.path(root_folder, "src/configs/pre-processing.yml"))
-
-
-
-
-
+# pre-processing configuration. The master configuration remains in config_master.
+config_preprocessing <- yaml::read_yaml(file.path(root_folder, "src", "configs", "pre-processing.yml"))

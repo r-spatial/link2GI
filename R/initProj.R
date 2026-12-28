@@ -1,271 +1,243 @@
-#' Define working environment default settings
+#' Inspect project presets and resolve library lists
 #'
-#'@details After adding new project settings run [setup_default()] to update and savew the default settings. For compatibility reasons you may also run [lutUpdate()].
-#'
-#'@return  A list containing the default project settings
-#'@param  new_folder_list containing a list of arbitrary folders to be generated
-#'@param  new_folder_list_name name of this list
-#'@param default name of default list
-#'
-#'
-#' @examples
-#' \dontrun{
-#' # Standard setup for baseSpatial
-#' setup_default()
-#' }
-#' @name setup_default
-#' @export 
+#' Read the YAML presets shipped with link2GI. References such as `@libs_full`
+#' are expanded to package names. Unknown and cyclic references raise an error.
+#' The function returns settings without modifying the installed configuration.
+#' @param default Optional preset name; `NULL` returns all settings.
+#' @param new_folder_list Optional custom settings list to add to the returned configuration.
+#' @param new_folder_list_name Name for the custom settings list.
+#' @return A settings list, or the complete configuration.
+#' @md
+#' @example inst/examples/project-workflow.R
+#' @export
 setup_default <- function(default = NULL, new_folder_list = NULL, new_folder_list_name = NULL) {
-  # Read master configuration
-  setup_default <- yaml::read_yaml(system.file("templates/", "config-default-projects.yml", package = "link2GI"))
-  if (is.null(new_folder_list) & !is.null(default)) {
-    setup_dflt <- setup_default[[default]]
-  } else if (is.null(new_folder_list) & is.null(default)) {
-    setup_dflt <- setup_default
-  } else {
-    setup_dflt <- setup_default
-    setup_dflt[[new_folder_list_name]] <- new_folder_list
+  config <- yaml::read_yaml(system.file("templates", "config-default-projects.yml", package = "link2GI"))
+  if (!is.null(new_folder_list)) {
+    if (!is.list(new_folder_list) || !is.character(new_folder_list_name) ||
+        length(new_folder_list_name) != 1L || is.na(new_folder_list_name) || !nzchar(new_folder_list_name)) {
+      stop("Supply a project settings list and a non-empty settings name.", call. = FALSE)
+    }
+    config[[new_folder_list_name]] <- new_folder_list
   }
-  return(setup_dflt)
+  for (name in names(config)) {
+    if (is.list(config[[name]]) && "libs" %in% names(config[[name]])) {
+      config[[name]]$libs <- .project_resolve_libraries(config[[name]]$libs, config)
+    }
+  }
+  if (is.null(default) || !is.null(new_folder_list)) return(config)
+  if (!is.character(default) || length(default) != 1L || is.na(default) || !default %in% names(config)) {
+    stop("Unknown project preset: ", paste(default, collapse = ", "), call. = FALSE)
+  }
+  config[[default]]
 }
-#' Compile folder list and create folders
+
+.project_resolve_libraries <- function(libs, config, seen = character()) {
+  if (is.null(libs)) return(character())
+  libs <- trimws(as.character(unlist(libs, use.names = FALSE)))
+  if (anyNA(libs)) stop("Project library names must not contain NA.", call. = FALSE)
+  out <- character()
+  for (lib in libs[nzchar(libs)]) {
+    if (startsWith(lib, "@")) {
+      name <- substring(lib, 2L)
+      if (!name %in% names(config)) stop("Unknown project library reference: ", lib, call. = FALSE)
+      if (name %in% seen) stop("Cyclic project library reference: ", lib, call. = FALSE)
+      out <- c(out, .project_resolve_libraries(config[[name]], config, c(seen, name)))
+    } else out <- c(out, lib)
+  }
+  unique(out)
+}
+
+.project_require_optional <- function(package, feature) {
+  if (!.project_library_available(package)) {
+    stop(feature, " requires the optional package '", package,
+         "'. Install it with install.packages('", package, "').", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+.project_root <- function(path) {
+  if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
+    stop("`root_folder` must be a non-empty path.", call. = FALSE)
+  }
+  path <- path.expand(path)
+  if (!grepl("^(/|[A-Za-z]:[/\\\\]|[/\\\\]{2})", path)) path <- file.path(getwd(), path)
+  normalizePath(path, winslash = "/", mustWork = FALSE)
+}
+
+#' Calculate or create project directories
 #'
-#' @description  Compile folder list with absolut paths and create folders if
-#' necessary.
-#'
-#' @param root_folder root directory of the project.
-#' @param folders list of subfolders within the project directory.
-#' @param create_folders create folders if not existing already.
-#'
-#' @return  List with folder paths and names.
-#'
-#' @export 
+#' Return named absolute paths. Trailing separators and repeated paths are
+#' normalized; matching basenames receive parent-name prefixes.
+#' @param root_folder Project root directory.
+#' @param folders Relative subfolder paths.
+#' @param create_folders If `FALSE`, only return paths and create no directories.
+#' @return A named list of folder paths, for example `dirs$run` for `"data/run"`.
 #' @aliases createFolder
-#'
-#' @examples
-#' \dontrun{
-#'  createFolders(root_folder = tempdir(), folders = c('data/', 'data/tmp/'))
-#' }
-#' # Create folder list and set variable names pointing to the path values
+#' @md
+#' @example inst/examples/project-workflow.R
+#' @export
 createFolders <- function(root_folder, folders, create_folders = TRUE) {
-  folders <- lapply(folders, function(f) {
-    file.path(root_folder, f)
-  })
-  folders <- folders[!duplicated(folders)]
-  names(folders) <- basename(unlist(folders))
-  tmplt <- unlist(folders)
-  while (any(duplicated(names(folders)))) {
-    tmplt <- dirname(tmplt)
-    dplcts <- which(duplicated(names(folders), fromLast = FALSE) | duplicated(names(folders), fromLast = TRUE))
-    names(folders)[dplcts] <- paste(basename(tmplt)[dplcts], names(folders[dplcts]), sep = "_")
+  root_folder <- .project_root(root_folder)
+  if (!is.logical(create_folders) || length(create_folders) != 1L || is.na(create_folders)) {
+    stop("`create_folders` must be TRUE or FALSE.", call. = FALSE)
   }
-  # Check paths for existance and create if necessary
-  for (f in folders) {
-    if (!file.exists(f))
-      dir.create(f, recursive = TRUE)
+  folders <- as.character(unlist(folders, use.names = FALSE))
+  if (anyNA(folders)) stop("Folder paths must not contain NA.", call. = FALSE)
+  folders <- sub("[/\\\\]+$", "", folders[nzchar(folders)])
+  folders <- gsub("/+", "/", folders)
+  paths <- unique(file.path(root_folder, folders))
+  out <- as.list(paths)
+  if (!length(out)) return(out)
+  names(out) <- basename(paths)
+  parents <- paths
+  while (anyDuplicated(names(out))) {
+    parents <- dirname(parents)
+    duplicate <- duplicated(names(out)) | duplicated(names(out), fromLast = TRUE)
+    names(out)[duplicate] <- paste(basename(parents)[duplicate], names(out)[duplicate], sep = "_")
+    if (identical(parents, dirname(parents)) && anyDuplicated(names(out))) {
+      names(out) <- make.unique(names(out), sep = "_")
+      break
+    }
   }
-  return(folders)
+  if (isTRUE(create_folders)) {
+    for (path in out) {
+      if (!dir.exists(path) && !dir.create(path, recursive = TRUE, showWarnings = FALSE)) {
+        stop("Could not create project directory: ", path, call. = FALSE)
+      }
+    }
+  }
+  out
 }
-#' Simple creation and reproduction of an efficient project environment
+#' Create a project scaffold
 #'
-#' @description Set up the project environment with a defined folder structure, an RStudio project, initial scripts and configuration files and optionally with Git and Renv support.
-#' @param root_folder root directory of the project.
-#' @param folders list of sub folders within the project directory that will be created.
-#' @param init_git logical: init git repository in the project directory.
-#' @param init_renv logical: init renv in the project directory.
-#' @param code_subfolder sub folders for scripts and functions within the project directory that will be created. The
-#' folders src, src/functions and src/config are mandatory.
-#' @param global logical: export path strings as global variables?
-#' @param appendlibs  vector with the  names of libraries that are required for the initial project.
-#' settings required for the project, such as additional libraries, optional settings, 
-#' colour schemes, etc. Important: It should not be used to control the runtime
-#' parameters of the scripts.  This file is not read in automatically, even if 
-#' it is located in the 'fcts_folder' folder.
-#' @param standard_setup select one of the predefined settings c('base', 'baseSpatial', 'advancedSpatial'). 
-#' In this case, only the name of the base folder is required, but individual additional 
-#' folders can be specified under 'folders' 
-#' name of the git repository must be supplied to the function.
-#' @param newsession open project in a new session? default is FALSE
-#' @param loc_name  NULL by default, defines the research area of the analysis in the data folder as a subfolder and serves as a code tag
-#' @param ymlFN filename for a yaml file containing a non standard_setup 
-#' @param OpenFiles default NULL
-#' @param openproject default NULL if TRUE the project is opened in a new session
-#' @note For yaml based setup you need to use one of the default configurations 
-#' c('base', 'baseSpatial','advancedSpatial') or you provide a yaml file this 
-#' MUST contain the standard_setup arguments, where \code{ mysetup} is the yaml root, all other items are mandatory keywords that can be filled in as needed.  
-#'  \preformatted{
-#'mysetup:
-#'   dataFolder:  
-#'   docsFolder:  
-#'   tmpFolder:   
-#'   init_git: true/false 
-#'   init_renv: true/false 
-#'   code_subfolder: ['src', 'src/functions' , 'src/config'] 
-#'   global: true/false 
-#'   libs: 
-#'   create_folders: true/false
-#'   files:
-#'}
-#'    Alternatively you may set default_setup to NULL and provide the arguments via command line.
-#' @details The function uses [setupProj] for setting up the folders. Once the project is creaeted, manage the overall
-#' configuration of the project by the `src/functions/000_settings.R script`. It is sourced at the begining of the
-#' template scripts that are created by default. Define additional constans, required libraries etc. in the
-#' 000_settings.R at any time. If additonal folders are required later, just add them manually. They will be parsed as
-#' part of the 000_settings.R and added to a variable called dirs that allows easy acces to any of the folders. Use
-#' this variable to load/save data to avoid any hard coded links in the scripts except the top-level root folder which
-#' is defined once in the main control script located at src/main.R.
+#' Create folders, an RStudio project, configuration files and processing scripts.
+#' The start script `src/main-control.R` finds the project root and sources
+#' `src/functions/000_setup.R` once. Preset and additional packages are loaded;
+#' missing project packages are installed by [setupProj()]. Use the `base` preset
+#' for a minimal project needing only link2GI, yaml, and rprojroot.
 #'
-#' @return dirs, i.e. a list containing the project paths.
-#'
-#' @name initProj
-#' 
-#' @export 
-#' @examples
-#' \dontrun{
-#' root_folder <- tempdir() # Mandatory, variable must be in the R environment.
-#' dirs <- initProj(root_folder = root_folder, standard_setup = 'baseSpatial')
-#' }
-#'
+#' Git, renv and opening RStudio are opt-in. The optional packages renv and
+#' rstudioapi are checked only when their features are requested. Existing
+#' projects should use [setupProj()] rather than running this generator again.
+#' @param root_folder Root directory of the new project.
+#' @param folders Additional relative folders.
+#' @param init_git Initialize Git when `TRUE`; disabled by default.
+#' @param init_renv Initialize renv when `TRUE`; disabled by default.
+#' @param code_subfolder Additional code directories. `src`, `src/functions`, and `src/configs` are always included.
+#' @param global Export folder variables when `TRUE`.
+#' @param openproject Open the generated project using rstudioapi when `TRUE`.
+#' @param newsession Open a new RStudio session; default `TRUE`.
+#' @param standard_setup One of `base`, `baseSpatial`, `advancedSpatial`, or a custom YAML preset name. `NULL` selects `base`.
+#' @param loc_name Optional site name within data, docs and temporary directories.
+#' @param ymlFN YAML file for a custom preset.
+#' @param appendlibs Additional package names; empty strings are ignored.
+#' @param OpenFiles Reserved for RStudio project-template metadata.
+#' @return A named list of project folder paths.
+#' @md
+#' @example inst/examples/project-workflow.R
+#' @export
 initProj <- function(root_folder = ".", folders = NULL, init_git = NULL, init_renv = NULL, code_subfolder = c("src", "src/functions",
                                                                                                               "src/configs"), global = FALSE, openproject = NULL, newsession = TRUE, standard_setup = "baseSpatial", loc_name = NULL,
                      ymlFN = NULL, appendlibs = NULL, OpenFiles = NULL) {
-  root_folder <- normalizePath(root_folder, winslash = "/", mustWork = FALSE)
-  
-  # If called from inside an existing project and user passes the project name,
-  # this creates root_folder/root_folder. Detect and stop.
+  root_folder <- .project_root(root_folder)
   wd <- normalizePath(getwd(), winslash = "/", mustWork = TRUE)
   if (identical(wd, root_folder) || identical(file.path(wd, basename(wd)), root_folder)) {
-    stop(
-      "initProj() must not be run from inside an existing project directory.\n",
-      "Use setupProj(root_folder = getwd(), ...) instead."
-    )
+    stop("initProj() must not be run from inside an existing project directory.\nUse setupProj(root_folder = getwd(), ...) instead.", call. = FALSE)
   }
-  notes <- TRUE
-  if (is.null(init_git))
-    init_git <- FALSE
-  if (is.null(init_renv))
-    init_renv <- FALSE
-  if (!is.null(loc_name))
-    if (loc_name == "")
-      loc_name <- NULL
-  if (is.null(appendlibs))
-    appendlibs <- "dplyr"
-  if (is.null(openproject))
-    openproject <- FALSE
-  # Setup project directory structure
+  init_git <- isTRUE(init_git)
+  init_renv <- isTRUE(init_renv)
+  openproject <- isTRUE(openproject)
+  if (init_renv) .project_require_optional("renv", "init_renv=TRUE")
+  if (openproject) .project_require_optional("rstudioapi", "openproject=TRUE")
+  if (is.null(standard_setup)) standard_setup <- "base"
   if (standard_setup %in% c("base", "baseSpatial", "advancedSpatial")) {
-    envrmt <- setup_default(standard_setup)
+    settings <- setup_default(standard_setup)
   } else {
-    envrmt <- yaml::read_yaml(file = ymlFN)
+    if (is.null(ymlFN)) stop("Supply ymlFN for a custom project preset.", call. = FALSE)
+    config <- yaml::read_yaml(ymlFN)
+    settings <- if ("dataFolder" %in% names(config)) config else config[[standard_setup]]
+    if (is.null(settings) && length(config) == 1L) settings <- config[[1]]
+    if (!is.list(settings)) stop("The YAML file does not contain project settings.", call. = FALSE)
+    settings$libs <- .project_resolve_libraries(settings$libs, config)
   }
-  if (is.null(appendlibs)) {
-    libs <- envrmt$libs
-  } else {
-    libs <- append(appendlibs, envrmt$libs)
+  libs <- unique(c("link2GI", "yaml", "rprojroot", settings$libs, as.character(appendlibs)))
+  libs <- trimws(libs)
+  if (anyNA(libs)) stop("Project library names must not contain NA.", call. = FALSE)
+  libs <- libs[nzchar(libs)]
+  code_subfolder <- unique(c("src", "src/functions", "src/configs", settings$code_subfolder, code_subfolder))
+  if (!is.null(loc_name) && (!is.character(loc_name) || length(loc_name) != 1L || is.na(loc_name))) {
+    stop("`loc_name` must be a character scalar.", call. = FALSE)
   }
-  if (!is.null(code_subfolder) | length(code_subfolder) > 0) {
-    code_subfolder <- unique(append(code_subfolder, envrmt$code_subfolder))
-  } else {
-    code_subfolder <- envrmt$code_subfolder
+  if (identical(loc_name, "")) loc_name <- NULL
+  group_folders <- function(group, entries) {
+    parent <- if (is.null(loc_name)) group else file.path(group, loc_name)
+    entries <- as.character(entries)
+    children <- ifelse(entries == group, parent, file.path(parent, entries))
+    c(parent, children)
   }
-  projectDirList <- as.list(strsplit(names(envrmt)[grepl("Folder", names(envrmt))], split = "Folder", fixed = TRUE))
-  if (is.null(loc_name)) {
-    projectDirList <- append(projectDirList, file.path("data", envrmt$dataFolder))
-    projectDirList <- append(projectDirList, file.path("docs", envrmt$docsFolder))
-    projectDirList <- append(projectDirList, file.path("tmp", envrmt$tmpFolder))
-  } else {
-    projectDirList <- append(projectDirList, file.path("data", loc_name, envrmt$dataFolder))
-    projectDirList <- append(projectDirList, file.path("docs", loc_name, envrmt$docsFolder))
-    projectDirList <- append(projectDirList, file.path("tmp", loc_name, envrmt$tmpFolder))
+  project_folders <- unique(c(
+    "data", "docs", "tmp", group_folders("data", settings$dataFolder),
+    group_folders("docs", settings$docsFolder), group_folders("tmp", settings$tmpFolder),
+    as.character(unlist(folders, use.names = FALSE))
+  ))
+  notes <- TRUE
+  dirs <- setupProj(root_folder, folders = project_folders, code_subfolder = code_subfolder,
+                    global = global, libs = libs, standard_setup = NULL)
+  render <- function(template, destination) {
+    brew::brew(system.file("templates", paste0(template, ".brew"), package = "link2GI"), destination)
   }
-  # append additional folders if defined by calling script
-  if (!is.null(folders) && folders[[1]] != "") {
-    projectDirList <- append(projectDirList, folders)
+  render("rstudio_proj", file.path(root_folder, paste0(basename(root_folder), ".Rproj")))
+  for (script in c("script_control", "pre-processing", "processing", "post-processing")) {
+    filename <- if (script == "script_control") "main-control.R" else paste0(script, ".R")
+    render(script, file.path(dirs$src, filename))
   }
-  if (is.null(folders)) {
-    use_standard_setup <- TRUE
-    dirs <- setupProj(root_folder = root_folder, folders = projectDirList, code_subfolder = code_subfolder, standard_setup = standard_setup,
-                      libs = libs)
-  } else {
-    use_standard_setup <- FALSE
-    dirs <- setupProj(root_folder = root_folder, folders = projectDirList, code_subfolder = code_subfolder, global = global,
-                      libs = libs, standard_setup = NULL)
+  render("config-master-yml", file.path(dirs$configs, "config-master.yml"))
+  render("script_setup", file.path(dirs$functions, "000_setup.R"))
+  for (phase in c("pre-processing", "processing", "post-processing")) {
+    render("yml", file.path(dirs$configs, paste0(phase, ".yml")))
   }
-  # create R project and scripts
-  brew::brew(system.file(sprintf("templates/%s.brew", "rstudio_proj"), package = "link2GI"), file.path(root_folder, paste0(basename(root_folder), ".Rproj")))
-  brew::brew(system.file(sprintf("templates/%s.brew", "script_control"), package = "link2GI"), file.path(dirs$src, "main-control.R"))
-  brew::brew(system.file(sprintf("templates/%s.brew", "pre-processing"), package = "link2GI"), file.path(dirs$src, "pre-processing.R"))
-  brew::brew(system.file(sprintf("templates/%s.brew", "processing"), package = "link2GI"), file.path(dirs$src, "processing.R"))
-  brew::brew(system.file(sprintf("templates/%s.brew", "post-processing"), package = "link2GI"), file.path(dirs$src, "post-processing.R"))
-  brew::brew(system.file(sprintf("templates/%s.brew", "config-master-yml"), package = "link2GI"), file.path(dirs$config,
-                                                                                                            "config-master.yml"))
-  template_path <- system.file("templates/script_setup.brew", package = "link2GI")
-  brew::brew(template_path, file.path(dirs$functions, "000_setup.R"))
-  
-  brew::brew(system.file(sprintf("templates/%s.brew", "yml"), package = "link2GI"), file.path(dirs$config, "pre-processing.yml"))
-  brew::brew(system.file(sprintf("templates/%s.brew", "yml"), package = "link2GI"), file.path(dirs$config, "processing.yml"))
-  brew::brew(system.file(sprintf("templates/%s.brew", "yml"), package = "link2GI"), file.path(dirs$config, "post-processing.yml"))
-  brew::brew(system.file(sprintf("templates/%s.brew", "readme"), package = "link2GI"), file.path(dirs$config, "README.md"))
-  # Init git if (use_standard_setup) init_git <- setup_default()[[standard_setup[1]]]$init_git
+  render("readme", file.path(dirs$configs, "README.md"))
   if (init_git) {
-    if (!file.exists(file.path(root_folder, ".git"))) {
-      system(paste('git init', root_folder)) #git2r::init(root_folder)  
+    if (!dir.exists(file.path(root_folder, ".git"))) {
+      result <- .cli_run("git", c("init", root_folder))
+      .cli_stop_status(result, "Git initialization")
     }
-    template_path <- system.file(sprintf("templates/%s.brew", "gitignore"), package = "link2GI")
-    brew::brew(template_path, file.path(root_folder, ".gitignore"))
+    render("gitignore", file.path(root_folder, ".gitignore"))
   }
-  if (init_renv)
-    renv::init(root_folder)
-  if (openproject)
-    rstudioapi::openProject(file.path(root_folder, paste0(basename(root_folder), ".Rproj")), newSession = newsession)
-  return(dirs)
+  if (init_renv) renv::init(root_folder)
+  if (openproject) rstudioapi::openProject(file.path(root_folder, paste0(basename(root_folder), ".Rproj")), newSession = newsession)
+  dirs
 }
-#' Setup project folder structure
+#' Reconstruct a project's directories and runtime setup
 #'
-#' @description Defines folder structures and creates them if necessary, loads
-#' libraries, and sets other project relevant parameters.
-#'
-#' @param root_folder root directory of the project.
-#' @param folders list of sub folders within the project directory.
-#' @param code_subfolder sub folders for scripts and functions within the 
-#' project directory that will be created. The
-#' folders src, src/functions and src/config are recommended.
-#' @param global logical: export path strings as global variables?
-#' @param libs  vector with the  names of libraries
-#' @param setup_script Name of the installation script that contains all the 
-#' settings required for the project, such as additional libraries, optional settings, 
-#' colour schemes, etc. Important: It should not be used to control the runtime
-#' parameters of the scripts.  This file is not read in automatically, even if 
-#' it is located in the 'fcts_folder' folder.
-#' @param fcts_folder  path of the folder holding the functions. All files in
-#' this folder will be sourced at project start.
-#' @param source_functions logical: should functions be sourced? Default is TRUE if fcts_folder exists.
-#' @param standard_setup select one of the predefined settings c('base', 'baseSpatial', 'advancedSpatial'). 
-#' In this case, only the name of the base folder is required, but individual additional 
-#' folders can be specified under 'folders' 
-#' name of the git repository must be supplied to the function.
-#' @param create_folders default is TRUE  so create folders if not existing already.
-#'
-#' @return A list containing the project settings.
-#'
-#' @name setupProj
-#' 
-#' @export 
-#' @examples
-#' \dontrun{
-#' setupProj(
-#'   root_folder = '~/edu', folders = c('data/', 'data/tmp/'),
-#'   libs = c('link2GI')
-#' )
-#' }
-#'
+#' Create or describe directories, load requested packages and optionally source
+#' helper functions. Missing requested packages are installed. Empty package
+#' names are ignored. Explicit arguments take precedence over a selected preset.
+#' @param root_folder Project root directory.
+#' @param folders Relative subfolder paths.
+#' @param code_subfolder Relative code subdirectories.
+#' @param global Export folder variables when TRUE.
+#' @param libs Package names to load; NULL requests no packages unless supplied by a preset.
+#' @param setup_script Bootstrap filename excluded from sourcing, preventing recursion.
+#' @param fcts_folder Directory containing project helper functions.
+#' @param source_functions Source helpers; defaults to TRUE when fcts_folder is supplied.
+#' @param standard_setup Optional project preset.
+#' @param create_folders FALSE calculates paths without creating directories.
+#' @return A named list of folder paths.
+#' @md
+#' @example inst/examples/project-workflow.R
+#' @export
 setupProj <- function(root_folder = tempdir(), folders = c("data", "data/tmp"), code_subfolder = NULL, global = FALSE, libs = NULL,
                       setup_script = "000_setup.R", fcts_folder = NULL, source_functions = !is.null(fcts_folder), standard_setup = NULL, create_folders = TRUE) {
-  # setup_default() # new_folder_list=NULL,new_folder_list_name=NULL
   if (!is.null(standard_setup)) {
-    dflt <- setup_default()[[standard_setup]]
-    for (i in seq(length(dflt))) {
-      assign(names(dflt[i]), dflt[[i]])
+    defaults <- setup_default(standard_setup)
+    if (missing(code_subfolder)) code_subfolder <- defaults$code_subfolder
+    if (missing(libs)) libs <- defaults$libs
+    if (missing(global)) global <- isTRUE(defaults$global)
+    if (missing(create_folders)) create_folders <- !identical(defaults$create_folders, FALSE)
+    if (missing(folders)) {
+      folders <- unique(c(file.path("data", defaults$dataFolder),
+                           file.path("docs", defaults$docsFolder), "tmp"))
     }
   }
   # Add code folders to folders
@@ -349,17 +321,25 @@ addGitFolders <- function(folders, git_repository = NULL, git_subfolders = NULL)
 #' # loadLibraries(libs = C('link2GI'))
 #' }
 loadLibraries <- function(libs) {
-  options(install.packages.check.source = "no")
-  success <- lapply(libs, function(l) {
-    if (!l %in% utils::installed.packages()) {
-      utils::install.packages(l)
-    }
-    require(l, character.only = TRUE)
-  })
-  names(success) <- libs
-  options(install.packages.check.source = "yes")
-  return(success)
+  libs <- trimws(as.character(unlist(libs, use.names = FALSE)))
+  if (anyNA(libs) || any(!grepl("^[A-Za-z][A-Za-z0-9.]*$", libs[nzchar(libs)]))) {
+    stop("Project libraries must be R package names; resolve @references first.", call. = FALSE)
+  }
+  libs <- unique(libs[nzchar(libs)])
+  previous <- options(install.packages.check.source = "no")
+  on.exit(options(previous), add = TRUE)
+  success <- vapply(libs, function(package) {
+    if (!.project_library_available(package)) .project_install_library(package)
+    if (!isTRUE(.project_load_library(package))) stop("Could not load project package: ", package, call. = FALSE)
+    TRUE
+  }, logical(1))
+  as.list(success)
 }
+
+.project_library_available <- function(package) requireNamespace(package, quietly = TRUE)
+.project_install_library <- function(package) utils::install.packages(package)
+.project_load_library <- function(package) require(package, character.only = TRUE, quietly = TRUE, warn.conflicts = FALSE)
+
 #' Source functions from standard or given directory
 #'
 #' @description  Source functions into the R environment located in a specified

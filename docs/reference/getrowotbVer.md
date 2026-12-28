@@ -1,7 +1,7 @@
 # Select "newest" OTB installation row index
 
 Heuristic: parse a version-like token from binDir/baseDir path. If none
-can be parsed, fall back to the last row.
+can be parsed, select by lexical path order.
 
 ## Usage
 

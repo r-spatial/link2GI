@@ -1,5 +1,4 @@
 test_that("a linked OTB installation executes the parser-to-raster workflow", {
-  skip_on_os("windows")
   bin <- Sys.getenv("LINK2GI_TEST_OTB_BIN")
   skip_if(!nzchar(bin), "Set LINK2GI_TEST_OTB_BIN to run real OTB integration tests")
   gili <- linkOTB(bin_OTB = bin)

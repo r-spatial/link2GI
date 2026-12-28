@@ -17,11 +17,9 @@
 }
 
 .otb_help_text <- function(gili, algo, param = NULL) {
-  root <- .otb_root_from_gili(gili)
-  txt <- .otb_run_launcher_linux(
-    gili, args = c(algo, "-help", as.character(param)),
-    env = .otb_env_linux(root), stdout = TRUE, stderr = TRUE
-  )
+  call <- .otb_process_call(gili, c(algo, "-help", as.character(param)))
+  result <- .cli_run(call$command, call$args, call$env)
+  txt <- c(result$stdout, result$stderr)
   if (!is.character(txt) || !length(txt)) {
     stop("OTB help output is empty for: ", algo, call. = FALSE)
   }

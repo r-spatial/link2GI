@@ -33,6 +33,11 @@
 #' @param retRaster Logical. If `TRUE`, return a `terra::SpatRaster` for the
 #'   primary raster output (when detectable). If `FALSE`, return the output
 #'   path(s). When no output is detectable, return an invisible status code.
+#' On Windows, both runners use the same child-process environment and native
+#' argument handling. runOTB_isolated() additionally requires an environment
+#' script. Command previews use an encoded PowerShell payload to preserve literal
+#' arguments, including quotes and percent signs.
+#'
 #' @param retCommand Logical. If `TRUE`, do not execute; return the exact CLI
 #'   command string that would be run, including the explicit Unix environment.
 #'   Missing required placeholders are permitted in previews.
@@ -53,26 +58,17 @@ runOTB <- function(otbCmdList,
   command <- .otb_normalize_cmd(otbCmdList, validate_required = !retCommand)
   if (is.null(gili)) gili <- linkOTB()
   if (!isTRUE(gili$exist)) stop("No valid OTB installation found.")
-  windows <- identical(Sys.info()[["sysname"]], "Windows")
-  launcher <- if (windows) gili$otbCmd else gili$launcher
-  if (isTRUE(retCommand) && is.null(launcher)) launcher <- gili$otbCmd
-  env <- NULL
-  if (!windows) {
-    # Lightweight descriptors used only for previews need no local installation.
-    has_root <- any(c("otbRoot", "rootDir", "pathOTB", "binDir") %in% names(gili))
-    if (!isTRUE(retCommand) || has_root) env <- .otb_env_linux(.otb_root_from_gili(gili))
-  }
-  args <- c(command$algo, command$args)
-  if (isTRUE(retCommand)) return(.cli_command(launcher, args, env))
-  result <- .cli_run(launcher, args = args, env = env, echo_output = !quiet)
+  call <- .otb_process_call(gili, c(command$algo, command$args), preview = retCommand)
+  if (isTRUE(retCommand)) return(.cli_command(call$command, call$args, call$env))
+  result <- .cli_run(call$command, call$args, call$env, echo_output = !quiet)
   .cli_stop_status(result, paste0("OTB application '", command$algo, "'"))
   .otb_result(command, result$status, retRaster)
 }
 
 #' Execute an OTB application in an isolated OTB environment (mainly Windows)
 #'
-#' - Windows: dot-sources `otbenv.ps1` (preferred) or calls `otbenv.bat`, then runs
-#'   `otbcli` within the same shell session.
+#' - Windows: loads `otbenv.ps1` (preferred) or calls `otbenv.bat`, then runs
+#'   the native OTB launcher in the resulting child environment.
 #' - Linux/macOS: delegates to [runOTB()] (launcher + explicit env already used).
 #'
 #' @param otbCmdList Non-empty list. `otbCmdList[[1]]` is the OTB application name.
@@ -93,75 +89,17 @@ runOTB_isolated <- function(otbCmdList,
                             gili = NULL,
                             retCommand = FALSE,
                             quiet = TRUE) {
-  
+
   stopifnot(is.list(otbCmdList), length(otbCmdList) > 0)
-  otbCmdList_0 <- otbCmdList
   command <- .otb_normalize_cmd(otbCmdList, validate_required = !retCommand)
-  
   if (is.null(gili)) gili <- linkOTB()
   if (!isTRUE(gili$exist)) stop("No valid OTB installation found.")
-  
-  algo <- command$algo
-  args <- command$args
-
-  sys <- Sys.info()[["sysname"]]
-  
-  # Linux/macOS: workflow C already isolates via launcher + explicit env in runOTB()
-  
-  if (!identical(sys, "Windows")) {
-    return(runOTB(
-      otbCmdList = otbCmdList_0,
-      gili = gili,
-      retRaster = FALSE,
-      retCommand = retCommand,
-      quiet = quiet
-    ))
-  }
-  
-  # Windows: require envScript for true isolation
-  envScript <- gili$envScript
-  if (is.null(envScript) || is.na(envScript) || !nzchar(envScript) || !file.exists(envScript)) {
-    stop("runOTB_isolated(): gili$envScript not found. Provide an OTB standalone bundle with otbenv.ps1/.bat or set gili$envScript.", call. = FALSE)
-  }
-  if (is.null(gili$otbCmd) || is.na(gili$otbCmd) || !nzchar(gili$otbCmd) || !file.exists(gili$otbCmd)) {
-    stop("runOTB_isolated(): gili$otbCmd not found.", call. = FALSE)
-  }
-  
-  envScript <- normalizePath(envScript, winslash = "\\", mustWork = FALSE)
-  otbCmd    <- normalizePath(gili$otbCmd, winslash = "\\", mustWork = FALSE)
-  
-  ext <- tolower(tools::file_ext(envScript))
-  
-  if (identical(ext, "ps1")) {
-    ps_quote <- function(x) paste0("'", gsub("'", "''", x, fixed = TRUE), "'")
-    ps <- paste0(
-      "& { . ", ps_quote(envScript), "; & ", ps_quote(otbCmd), " ",
-      paste(ps_quote(c(algo, args)), collapse = " "), "; exit $LASTEXITCODE }"
-    )
-    executable <- "powershell.exe"
-    shell_args <- c("-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps)
-  } else if (identical(ext, "bat")) {
-    cmdline <- paste0("call ", shQuote(envScript), " && ", shQuote(otbCmd), " ",
-                      paste(shQuote(c(algo, args)), collapse = " "))
-    executable <- "cmd.exe"
-    shell_args <- c("/d", "/s", "/c", cmdline)
-  } else {
-    stop("runOTB_isolated(): Unsupported envScript extension: ", ext, call. = FALSE)
-  }
-  if (isTRUE(retCommand)) return(.cli_command(executable, shell_args))
-  result <- .cli_run(executable, shell_args, echo_output = !quiet)
-  .cli_stop_status(result, paste0("OTB application '", algo, "'"))
+  call <- .otb_process_call(gili, c(command$algo, command$args),
+                             require_env = TRUE, preview = retCommand)
+  if (isTRUE(retCommand)) return(.cli_command(call$command, call$args, call$env))
+  result <- .cli_run(call$command, call$args, call$env, echo_output = !quiet)
+  .cli_stop_status(result, paste0("OTB application '", command$algo, "'"))
   .otb_result(command, result$status, retRaster = FALSE)
 }
 
-# ------------------------------------------------------------------
-# FOOTER — Migration / Workflow Information
-# ------------------------------------------------------------------
-# File:     R/otb_run.R
-# Workflow: C (new consolidated OTB workflow)
-#
-# Role:
-#   - Unified execution logic
-#   - Linux uses launcher + explicit env (matches otb_capabilities/spec stack)
-#   - Windows: runOTB() keeps direct otbcli call; runOTB_isolated() provides env-script isolation
-# ------------------------------------------------------------------
+# Both execution entry points share process setup, validation and output checks.

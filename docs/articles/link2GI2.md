@@ -23,7 +23,7 @@ grass <- link2GI::findGRASS(searchLocation = "C:/")
 otb <- link2GI::findOTB(searchLocation = "C:/")
 } else {
 grass <- link2GI::findGRASS(searchLocation = "/usr/bin",quiet = FALSE)
-otb <- link2GI::findOTB(searchLocation = "~/apps/otb911/",quiet = FALSE)
+otb <- link2GI::findOTB(searchLocation = "~/apps/", quiet = FALSE)
 }
 grass
 otb
@@ -236,7 +236,7 @@ directory, you can use the following command.
 
 ``` r
 # Link the GRASS installation and define the search location
- linkGRASS(nc, search_path = "~/apps/otb911")
+ linkGRASS(nc, search_path = "/usr/bin")
 ```
 
 If you already did a full search and kow your installation fo example
@@ -333,8 +333,9 @@ Setting up `GRASS` manually with spatial parameters of the meuse data
 ## A typical use case for the Orfeo Toolbox wrapper
 
 Set `LINK2GI_OTB_BIN` to the bin directory of your OTB installation. The
-following examples run on non-Windows systems when that variable is set.
-The current introspection API does not yet support Windows.
+following examples run when that variable is set. Windows uses
+PowerShell and the detected OTB environment script for the same parser
+and command interface.
 
 The first script lists application names with
 [`parseOTBAlgorithms()`](https://r-spatial.github.io/link2GI/reference/parseOTBAlgorithms.md),
@@ -345,9 +346,11 @@ A capabilities call cannot replace application discovery.
 ``` r
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
+
+  installations <- link2GI::findOTB(searchLocation = otb_bin)
 
   # Discovery returns application names; capabilities describe ONE application.
   applications <- link2GI::parseOTBAlgorithms(otb)
@@ -451,7 +454,7 @@ returns output paths.
 ``` r
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
   cmd <- link2GI::parseOTBFunction("EdgeExtraction", otb)

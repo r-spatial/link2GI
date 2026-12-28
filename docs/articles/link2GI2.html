@@ -96,7 +96,7 @@ with the binary and module folders.</p>
 <span><span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/findOTB.html">findOTB</a></span><span class="op">(</span>searchLocation <span class="op">=</span> <span class="st">"C:/"</span><span class="op">)</span></span>
 <span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span> </span>
 <span><span class="va">grass</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/findGRASS.html">findGRASS</a></span><span class="op">(</span>searchLocation <span class="op">=</span> <span class="st">"/usr/bin"</span>,quiet <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/findOTB.html">findOTB</a></span><span class="op">(</span>searchLocation <span class="op">=</span> <span class="st">"~/apps/otb911/"</span>,quiet <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/findOTB.html">findOTB</a></span><span class="op">(</span>searchLocation <span class="op">=</span> <span class="st">"~/apps/"</span>, quiet <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">grass</span></span>
 <span><span class="va">otb</span></span></code></pre></div>
@@ -308,7 +308,7 @@ command.</p>
 <p><strong>Manual Linking Linux</strong></p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Link the GRASS installation and define the search location</span></span>
-<span> <span class="fu"><a href="../reference/linkGRASS.html">linkGRASS</a></span><span class="op">(</span><span class="va">nc</span>, search_path <span class="op">=</span> <span class="st">"~/apps/otb911"</span><span class="op">)</span></span></code></pre></div>
+<span> <span class="fu"><a href="../reference/linkGRASS.html">linkGRASS</a></span><span class="op">(</span><span class="va">nc</span>, search_path <span class="op">=</span> <span class="st">"/usr/bin"</span><span class="op">)</span></span></code></pre></div>
 <p>If you already did a full search and kow your installation fo example
 using the command <code>findGRASS</code> you can use the result directly
 for linking.</p>
@@ -392,9 +392,9 @@ meuse data</p>
 <h2 id="a-typical-use-case-for-the-orfeo-toolbox-wrapper">A typical use case for the Orfeo Toolbox wrapper<a class="anchor" aria-label="anchor" href="#a-typical-use-case-for-the-orfeo-toolbox-wrapper"></a>
 </h2>
 <p>Set <code>LINK2GI_OTB_BIN</code> to the bin directory of your OTB
-installation. The following examples run on non-Windows systems when
-that variable is set. The current introspection API does not yet support
-Windows.</p>
+installation. The following examples run when that variable is set.
+Windows uses PowerShell and the detected OTB environment script for the
+same parser and command interface.</p>
 <p>The first script lists application names with
 <code><a href="../reference/parseOTBAlgorithms.html">parseOTBAlgorithms()</a></code>, then passes one explicit application
 name to <code><a href="../reference/otb_api.html">otb_capabilities()</a></code>. A capabilities call cannot
@@ -402,9 +402,11 @@ replace application discovery.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.</span></span>
 <span><span class="va">otb_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"LINK2GI_OTB_BIN"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">.Platform</span><span class="op">$</span><span class="va">OS.type</span> <span class="op">!=</span> <span class="st">"windows"</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkOTB.html">linkOTB</a></span><span class="op">(</span>bin_OTB <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">otb</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="va">installations</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/findOTB.html">findOTB</a></span><span class="op">(</span>searchLocation <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span>
 <span></span>
 <span>  <span class="co"># Discovery returns application names; capabilities describe ONE application.</span></span>
 <span>  <span class="va">applications</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/parseOTBAlgorithms.html">parseOTBAlgorithms</a></span><span class="op">(</span><span class="va">otb</span><span class="op">)</span></span>
@@ -500,7 +502,7 @@ output file. <code><a href="../reference/runOTB.html">runOTB()</a></code> return
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.</span></span>
 <span><span class="va">otb_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"LINK2GI_OTB_BIN"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">.Platform</span><span class="op">$</span><span class="va">OS.type</span> <span class="op">!=</span> <span class="st">"windows"</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkOTB.html">linkOTB</a></span><span class="op">(</span>bin_OTB <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">otb</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="va">cmd</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/parseOTBFunction.html">parseOTBFunction</a></span><span class="op">(</span><span class="st">"EdgeExtraction"</span>, <span class="va">otb</span><span class="op">)</span></span>

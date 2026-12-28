@@ -39,7 +39,11 @@ runOTB(
   [`terra::SpatRaster`](https://rdrr.io/pkg/terra/man/SpatRaster-class.html)
   for the primary raster output (when detectable). If `FALSE`, return
   the output path(s). When no output is detectable, return an invisible
-  status code.
+  status code. On Windows, both runners use the same child-process
+  environment and native argument handling. runOTB_isolated()
+  additionally requires an environment script. Command previews use an
+  encoded PowerShell payload to preserve literal arguments, including
+  quotes and percent signs.
 
 - retCommand:
 
@@ -113,7 +117,7 @@ cat(edge_command, "\n")
 #> otbApplicationLauncherCommandLine EdgeExtraction -in 'input image.tif' -out 'edge image.tif' float -filter touzi
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
 

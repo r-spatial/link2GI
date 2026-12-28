@@ -38,7 +38,8 @@ linkOTB(
 
 - root_OTB:
 
-  Optional. Path to the OTB installation root directory.
+  Optional OTB root. If bin_OTB is omitted, its bin subdirectory is
+  used.
 
 - type_OTB:
 
@@ -46,12 +47,14 @@ linkOTB(
 
 - searchLocation:
 
-  Optional search location for autodetect (e.g. mountpoint).
+  Search roots for autodetection. `NULL` uses the same bounded roots as
+  [`findOTB()`](https://r-spatial.github.io/link2GI/reference/findOTB.md).
 
 - ver_select:
 
-  Selection logic: FALSE = newest, TRUE = interactive, numeric = row
-  index.
+  `FALSE` selects the newest numeric version (ties use lexical path
+  order); `TRUE` prompts in interactive sessions; a positive integer
+  selects a table row.
 
 - quiet:
 
@@ -63,7 +66,9 @@ linkOTB(
 
 ## Value
 
-A gili list describing the selected OTB installation.
+A descriptor with launcher, environment script, path aliases,
+selected_version and the installations table. A nonmatching type filter
+returns exist=FALSE.
 
 ## Examples
 

@@ -14,6 +14,6 @@ Integer row index (1..length(paths))
 }
 \description{
 Heuristic: parse a version-like token from binDir/baseDir path. If none can be
-parsed, fall back to the last row.
+parsed, select by lexical path order.
 }
 \keyword{internal}

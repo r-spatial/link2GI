@@ -24,15 +24,15 @@ failures raise a \code{link2gi_process_error} as in \code{\link[=runOTB]{runOTB(
 }
 \description{
 \itemize{
-\item Windows: dot-sources \code{otbenv.ps1} (preferred) or calls \code{otbenv.bat}, then runs
-\code{otbcli} within the same shell session.
+\item Windows: loads \code{otbenv.ps1} (preferred) or calls \code{otbenv.bat}, then runs
+the native OTB launcher in the resulting child environment.
 \item Linux/macOS: delegates to \code{\link[=runOTB]{runOTB()}} (launcher + explicit env already used).
 }
 }
 \examples{
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
   cmd <- link2GI::parseOTBFunction("EdgeExtraction", otb)

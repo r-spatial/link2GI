@@ -21,7 +21,7 @@ linkOTB_linux(
 
 \item{type_OTB}{Optional installation type filter.}
 
-\item{searchLocation}{Default `/usr/bin/` for auto-detect, or a mountpoint.}
+\item{searchLocation}{Search roots; NULL uses the same defaults as findOTB().}
 
 \item{ver_select}{Selection logic (FALSE = newest, TRUE = interactive, numeric = row).}
 

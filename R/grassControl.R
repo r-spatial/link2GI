@@ -644,6 +644,8 @@ searchGRASSX <- function(MP = "default", quiet = TRUE) {
   
   .msg <- function(...) if (!isTRUE(quiet)) message(...)
   
+  ver_char <- NA_character_
+
   # 0) Hint handling
   hint_dir <- NULL
   if (!is.null(MP) && !identical(MP, "default")) {
@@ -653,12 +655,12 @@ searchGRASSX <- function(MP = "default", quiet = TRUE) {
   
   # 1) Locate grass executable
   grass_exe <- unname(.link2gi_which("grass")[1])
-  if (!nzchar(grass_exe) && !is.null(hint_dir)) {
+  if ((is.na(grass_exe) || !nzchar(grass_exe)) && !is.null(hint_dir)) {
     cand <- file.path(hint_dir, "grass")
     if (.link2gi_file_exists(cand)) grass_exe <- cand
   }
   
-  if (!nzchar(grass_exe)) {
+  if (is.na(grass_exe) || !nzchar(grass_exe)) {
     .msg("searchGRASSX(): 'grass' not found on PATH.")
     return(FALSE)
   }
@@ -710,6 +712,15 @@ searchGRASSX <- function(MP = "default", quiet = TRUE) {
   ord <- order(ifelse(is.na(suf), -Inf, suf), decreasing = TRUE)
   cand <- cand[ord]
   
+  gisbase <- cand[1]
+  version_file <- file.path(gisbase, "etc", "VERSIONNUMBER")
+  if (.link2gi_file_exists(version_file)) {
+    version_text <- try(.link2gi_readLines(version_file), silent = TRUE)
+    if (!inherits(version_text, "try-error") && length(version_text)) {
+      value <- regmatches(version_text[1], regexpr("[0-9]+([.][0-9]+)+", version_text[1]))
+      if (length(value)) ver_char <- value
+    }
+  }
   return(data.frame(
     instDir = gisbase,
     version = ver_char,

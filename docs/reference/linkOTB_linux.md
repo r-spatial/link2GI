@@ -33,7 +33,7 @@ linkOTB_linux(
 
 - searchLocation:
 
-  Default \`/usr/bin/\` for auto-detect, or a mountpoint.
+  Search roots; NULL uses the same defaults as findOTB().
 
 - ver_select:
 

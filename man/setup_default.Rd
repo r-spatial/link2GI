@@ -2,7 +2,7 @@
 % Please edit documentation in R/initProj.R
 \name{setup_default}
 \alias{setup_default}
-\title{Define working environment default settings}
+\title{Inspect project presets and resolve library lists}
 \usage{
 setup_default(
   default = NULL,
@@ -11,24 +11,47 @@ setup_default(
 )
 }
 \arguments{
-\item{default}{name of default list}
+\item{default}{Optional preset name; \code{NULL} returns all settings.}
 
-\item{new_folder_list}{containing a list of arbitrary folders to be generated}
+\item{new_folder_list}{Optional custom settings list to add to the returned configuration.}
 
-\item{new_folder_list_name}{name of this list}
+\item{new_folder_list_name}{Name for the custom settings list.}
 }
 \value{
-A list containing the default project settings
+A settings list, or the complete configuration.
 }
 \description{
-Define working environment default settings
-}
-\details{
-After adding new project settings run [setup_default()] to update and savew the default settings. For compatibility reasons you may also run [lutUpdate()].
+Read the YAML presets shipped with link2GI. References such as \verb{@libs_full}
+are expanded to package names. Unknown and cyclic references raise an error.
+The function returns settings without modifying the installed configuration.
 }
 \examples{
-\dontrun{
-# Standard setup for baseSpatial
-setup_default()
+# Inspect the preset and calculate paths without creating directories.
+settings <- link2GI::setup_default("advancedSpatial")
+print(utils::head(settings$libs))
+preview_root <- tempfile("link2gi folder preview ")
+folder_preview <- link2GI::createFolders(
+  preview_root, folders = c("data/run", "docs/figures"), create_folders = FALSE
+)
+print(names(folder_preview))
+
+# The base preset needs only link2GI, yaml and rprojroot.
+project_example <- NULL
+if (requireNamespace("rprojroot", quietly = TRUE)) {
+  project_example <- local({
+    root <- tempfile("link2gi base project ")
+    dirs <- link2GI::initProj(
+      root_folder = root, standard_setup = "base", appendlibs = character(),
+      init_git = FALSE, init_renv = FALSE, openproject = FALSE
+    )
+    # Opening the generated .Rproj in RStudio normally sets this directory.
+    previous <- getwd()
+    on.exit(setwd(previous), add = TRUE)
+    setwd(root)
+    env <- new.env(parent = globalenv())
+    sys.source(file.path(root, "src", "main-control.R"), envir = env)
+    list(root = root, dirs = dirs, config = env$config_master)
+  })
+  print(names(project_example$dirs))
 }
 }

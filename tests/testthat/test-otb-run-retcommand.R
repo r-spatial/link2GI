@@ -8,6 +8,7 @@ test_that("runOTB retCommand returns a CLI string", {
   )
   
   s <- link2GI::runOTB(cmd, gili = gili, retCommand = TRUE, quiet = TRUE)
+  s <- readable_otb_preview(s)
   
   expect_type(s, "character")
   expect_match(s, "DimensionalityReduction", fixed = TRUE)

@@ -9,9 +9,9 @@ loc_name:
 date_name:
 
 searchLocations:
-  otb_searchLocation: link2GI::linkOTB()
-  gdal_searchLocation: link2GI::linkGDAL()
-  saga_searchLocation: link2GI::linkSAGA()
+  otb_searchLocation: null
+  gdal_searchLocation: null
+  saga_searchLocation: null
   
 preprocessing: true
 

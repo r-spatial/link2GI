@@ -59,6 +59,7 @@ test_that("legacy parsing keeps defaults and exposes help without serializing it
   cmd[["in"]] <- "input.tif"
   cmd$out <- "output.tif"
   line <- runOTB(cmd, gili, retCommand = TRUE)
+  line <- readable_otb_preview(line)
   expect_false(grepl("-help", line, fixed = TRUE))
   expect_false(grepl("mandatory", line, fixed = TRUE))
 })
@@ -70,6 +71,7 @@ test_that("method changes discard only automatically inserted inactive defaults"
   cmd$out <- "output.tif"
   cmd$method <- "ica"
   line <- runOTB(cmd, gili, retCommand = TRUE)
+  line <- readable_otb_preview(line)
   expect_false(grepl("-method.pca.whiten", line, fixed = TRUE))
   cmd$method.pca.whiten <- "false"
   expect_error(runOTB(cmd, gili, retCommand = TRUE), "inactive")

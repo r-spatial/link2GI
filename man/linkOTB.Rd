@@ -27,20 +27,20 @@ linkOTB(
 \arguments{
 \item{bin_OTB}{Optional. Path to the OTB \verb{bin/} directory.}
 
-\item{root_OTB}{Optional. Path to the OTB installation root directory.}
+\item{root_OTB}{Optional OTB root. If bin_OTB is omitted, its bin subdirectory is used.}
 
 \item{type_OTB}{Optional installation type filter (if available from discovery).}
 
-\item{searchLocation}{Optional search location for autodetect (e.g. mountpoint).}
+\item{searchLocation}{Search roots for autodetection. \code{NULL} uses the same bounded roots as \code{\link[=findOTB]{findOTB()}}.}
 
-\item{ver_select}{Selection logic: FALSE = newest, TRUE = interactive, numeric = row index.}
+\item{ver_select}{\code{FALSE} selects the newest numeric version (ties use lexical path order); \code{TRUE} prompts in interactive sessions; a positive integer selects a table row.}
 
 \item{quiet}{Logical. If FALSE, print selection tables and messages.}
 
 \item{returnPaths}{Logical. If TRUE, return the gili descriptor.}
 }
 \value{
-A gili list describing the selected OTB installation.
+A descriptor with launcher, environment script, path aliases, selected_version and the installations table. A nonmatching type filter returns exist=FALSE.
 }
 \description{
 Public wrapper that dispatches to OS-specific implementations.

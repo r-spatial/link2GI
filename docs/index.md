@@ -65,9 +65,10 @@ Workflows](https://r-spatial.github.io/link2GI/articles/link2GI6.html).
 ### OTB CLI wrapper
 
 The OTB helpers discover application names, parse one application’s
-help, and build editable command lists. The parser-based workflow
-currently supports non-Windows systems; Windows introspection is not
-implemented yet.
+help, and build editable command lists. The parser-based workflow shares
+metadata across Linux, macOS and Windows. Windows calls load the OTB
+environment in a PowerShell child process; native Windows tests are
+included and need to be run on Windows.
 
 This command preview runs without installed OTB:
 
@@ -138,3 +139,10 @@ run).](https://raw.githubusercontent.com/r-spatial/link2GI/master/figures/usegui
 
 Animated demonstration of the link2GI GUI workflow (select API,
 configure paths, run).
+
+The `base` project preset needs only link2GI, yaml and rprojroot. Git,
+renv and opening RStudio are opt-in. The optional renv and rstudioapi
+packages are checked when requested. Preset library references are
+expanded before loading, and additional package names are preserved. See
+the [executable project
+lifecycle](https://r-spatial.github.io/link2GI/articles/link2GI5.html).

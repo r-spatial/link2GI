@@ -91,11 +91,15 @@ directory</strong> before running the examples. You can set it in
 pass this path directly to <code>linkOTB(bin_OTB = ...)</code>, avoiding
 a full filesystem search. External OTB calls are skipped when the
 variable is unset.</p>
-<p>The introspection API currently stops on Windows. These parser
-examples therefore run only on non-Windows systems.
-<code><a href="../reference/runOTB_isolated.html">runOTB_isolated()</a></code> has a separate Windows runner for already
-prepared command lists and an OTB environment script; it does not
-provide Windows parser support.</p>
+<p>Windows discovery and help queries use the same parameter parser as
+Linux and macOS. Windows execution requires PowerShell and the native
+OTB launcher; <code>otbenv.ps1</code> or <code>otbenv.bat</code> is
+loaded in the child process when detected.
+<code><a href="../reference/runOTB_isolated.html">runOTB_isolated()</a></code> explicitly requires an environment script
+on Windows. No parent R environment variables are changed by the OTB
+child setup. Native Windows argument/isolation tests are included, but a
+Linux test run does not substitute for running those tests on Windows or
+for a live macOS run.</p>
 </div>
 <div class="section level2">
 <h2 id="preview-a-command-without-otb">Preview a command without OTB<a class="anchor" aria-label="anchor" href="#preview-a-command-without-otb"></a>
@@ -119,9 +123,11 @@ single arguments.</p>
 <span><span class="va">edge_command</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/runOTB.html">runOTB</a></span><span class="op">(</span><span class="va">edge_cmd</span>, <span class="va">otb_preview</span>, retCommand <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="va">edge_command</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; otbApplicationLauncherCommandLine EdgeExtraction -in 'input image.tif' -out 'edge image.tif' float -filter touzi</span></span></code></pre></div>
-<p>For a real installation, <code>retCommand=TRUE</code> also includes
-the explicit Unix environment. A preview may contain unfilled
-placeholders; actual execution checks required values first.</p>
+<p>For a real Unix installation, <code>retCommand=TRUE</code> also
+includes the explicit environment. Windows previews contain an encoded
+PowerShell command, preserving literal quotes and percent signs. A
+preview may contain unfilled placeholders; actual execution checks
+required values first.</p>
 </div>
 <div class="section level2">
 <h2 id="discover-applications-and-inspect-one-application">Discover applications and inspect one application<a class="anchor" aria-label="anchor" href="#discover-applications-and-inspect-one-application"></a>
@@ -134,9 +140,11 @@ metadata.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.</span></span>
 <span><span class="va">otb_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"LINK2GI_OTB_BIN"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">.Platform</span><span class="op">$</span><span class="va">OS.type</span> <span class="op">!=</span> <span class="st">"windows"</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkOTB.html">linkOTB</a></span><span class="op">(</span>bin_OTB <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">otb</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="va">installations</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/findOTB.html">findOTB</a></span><span class="op">(</span>searchLocation <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span>
 <span></span>
 <span>  <span class="co"># Discovery returns application names; capabilities describe ONE application.</span></span>
 <span>  <span class="va">applications</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/parseOTBAlgorithms.html">parseOTBAlgorithms</a></span><span class="op">(</span><span class="va">otb</span><span class="op">)</span></span>
@@ -280,7 +288,7 @@ filenames with spaces.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.</span></span>
 <span><span class="va">otb_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"LINK2GI_OTB_BIN"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">.Platform</span><span class="op">$</span><span class="va">OS.type</span> <span class="op">!=</span> <span class="st">"windows"</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkOTB.html">linkOTB</a></span><span class="op">(</span>bin_OTB <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">otb</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -352,7 +360,7 @@ replacement in <code><a href="../reference/otb_api.html">otb_capabilities()</a><
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.</span></span>
 <span><span class="va">otb_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"LINK2GI_OTB_BIN"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">.Platform</span><span class="op">$</span><span class="va">OS.type</span> <span class="op">!=</span> <span class="st">"windows"</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">otb_bin</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">otb</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkOTB.html">linkOTB</a></span><span class="op">(</span>bin_OTB <span class="op">=</span> <span class="va">otb_bin</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">otb</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="va">cmd</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/parseOTBFunction.html">parseOTBFunction</a></span><span class="op">(</span><span class="st">"EdgeExtraction"</span>, <span class="va">otb</span><span class="op">)</span></span>

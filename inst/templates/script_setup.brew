@@ -15,7 +15,7 @@ root_folder <- normalizePath(root_folder, winslash = "/", mustWork = TRUE)
 # ------------------------------------------------------------
 # 1) Folder structure (RELATIVE paths)
 # ------------------------------------------------------------
-folders <- <%= deparse(folders) %>
+folders <- <%= paste(deparse(project_folders), collapse = "\n") %>
 folders <- as.character(folders)
 
 if (exists("appendpaths") && !is.null(appendpaths) && length(appendpaths)) {
@@ -25,7 +25,7 @@ if (exists("appendpaths") && !is.null(appendpaths) && length(appendpaths)) {
 # ------------------------------------------------------------
 # 2) Libraries
 # ------------------------------------------------------------
-libs <- <%= deparse(libs) %>
+libs <- <%= paste(deparse(libs), collapse = "\n") %>
 libs <- as.character(libs)
 
 if (exists("appendlibs") && !is.null(appendlibs) && length(appendlibs)) {
@@ -38,13 +38,13 @@ if (exists("appendlibs") && !is.null(appendlibs) && length(appendlibs)) {
 dirs <- link2GI::setupProj(
   root_folder      = root_folder,
   folders          = folders,
-  code_subfolder   = <%= deparse(code_subfolder) %>,
+  code_subfolder   = <%= paste(deparse(code_subfolder), collapse = "\n") %>,
   libs             = libs,
   fcts_folder      = file.path(root_folder, "src", "functions"),
   setup_script     = "000_setup.R",
   source_functions = TRUE,
   create_folders   = TRUE,
-  global           = FALSE
+  global           = <%= deparse(global) %>
 )
 
 dirs

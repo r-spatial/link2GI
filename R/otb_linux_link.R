@@ -26,36 +26,35 @@
 }
 
 #' @keywords internal
-.otb_env_linux <- function(otb_root) {
-  otb_root <- normalizePath(otb_root, mustWork = TRUE)
-  
-  app_paths <- c(
-    file.path(otb_root, "lib",   "otb", "applications"),
-    file.path(otb_root, "lib64", "otb", "applications")
+.otb_application_dirs <- function(root) {
+  lib <- file.path(root, "lib")
+  multiarch <- if (dir.exists(lib)) list.dirs(lib, recursive = FALSE, full.names = TRUE) else character()
+  multiarch <- multiarch[grepl("linux-gnu|darwin", basename(multiarch))]
+  dirs <- file.path(c(lib, file.path(root, "lib64"), multiarch), "otb", "applications")
+  unique(dirs[dir.exists(dirs)])
+}
+
+.otb_env_linux <- function(otb_root, platform = .otb_platform()) {
+  root <- normalizePath(otb_root, mustWork = TRUE)
+  apps <- .otb_application_dirs(root)
+  if (!length(apps)) stop("No OTB applications dir found under: ", root)
+  lib_paths <- unique(dirname(dirname(apps)))
+  join <- function(x) paste(unique(x[!is.na(x) & nzchar(x)]), collapse = ":")
+  env <- c(
+    OTB_INSTALL_DIR = root, CMAKE_PREFIX_PATH = root,
+    OTB_APPLICATION_PATH = join(apps), GDAL_DRIVER_PATH = "disable", LC_NUMERIC = "C",
+    PATH = join(c(file.path(root, "bin"), Sys.getenv("PATH"))),
+    PYTHONPATH = join(c(file.path(root, "lib", "otb", "python"), Sys.getenv("PYTHONPATH")))
   )
-  app_paths <- app_paths[dir.exists(app_paths)]
-  if (!length(app_paths)) stop("No OTB applications dir found under: ", otb_root)
-  
-  lib_paths <- c(file.path(otb_root, "lib"), file.path(otb_root, "lib64"))
-  lib_paths <- lib_paths[dir.exists(lib_paths)]
-  if (!length(lib_paths)) stop("No OTB lib dir found under: ", otb_root)
-  
-  env_named <- c(
-    OTB_INSTALL_DIR      = otb_root,
-    CMAKE_PREFIX_PATH    = otb_root,
-    OTB_APPLICATION_PATH = paste(app_paths, collapse = ":"),
-    GDAL_DATA            = file.path(otb_root, "share", "gdal"),
-    PROJ_LIB             = file.path(otb_root, "share", "proj"),
-    GDAL_DRIVER_PATH     = "disable",
-    LC_NUMERIC           = "C",
-    PATH                 = paste(c(file.path(otb_root, "bin"), Sys.getenv("PATH")), collapse = ":"),
-    PYTHONPATH           = paste(c(file.path(otb_root, "lib", "otb", "python"),
-                                   Sys.getenv("PYTHONPATH")), collapse = ":"),
-    LD_LIBRARY_PATH      = paste(c(lib_paths, Sys.getenv("LD_LIBRARY_PATH")), collapse = ":")
-  )
-  
-  env_named <- env_named[nzchar(env_named)]
-  env_named
+  if (dir.exists(file.path(root, "share", "gdal"))) env[["GDAL_DATA"]] <- file.path(root, "share", "gdal")
+  if (dir.exists(file.path(root, "share", "proj"))) {
+    env[["PROJ_LIB"]] <- env[["PROJ_DATA"]] <- file.path(root, "share", "proj")
+  }
+  if (identical(platform, "Darwin")) {
+    env[["DYLD_LIBRARY_PATH"]] <- join(c(lib_paths, Sys.getenv("DYLD_LIBRARY_PATH")))
+    env[["DYLD_FALLBACK_LIBRARY_PATH"]] <- join(c(lib_paths, Sys.getenv("DYLD_FALLBACK_LIBRARY_PATH")))
+  } else env[["LD_LIBRARY_PATH"]] <- join(c(lib_paths, Sys.getenv("LD_LIBRARY_PATH")))
+  env
 }
 
 # --- public-ish internal (called by linkOTB wrapper) --------------------------
@@ -68,7 +67,7 @@
 #' @param bin_OTB Optional. Path to OTB bin directory.
 #' @param root_OTB Optional. Path to OTB root directory.
 #' @param type_OTB Optional installation type filter.
-#' @param searchLocation Default `/usr/bin/` for auto-detect, or a mountpoint.
+#' @param searchLocation Search roots; NULL uses the same defaults as findOTB().
 #' @param ver_select Selection logic (FALSE = newest, TRUE = interactive, numeric = row).
 #' @param quiet Logical.
 #' @param returnPaths Logical.
@@ -77,191 +76,7 @@
 linkOTB_linux <- function(bin_OTB = NULL, root_OTB = NULL, type_OTB = NULL,
                           searchLocation = NULL, ver_select = FALSE, quiet = TRUE,
                           returnPaths = TRUE) {
-  
-  sys <- Sys.info()[["sysname"]]
-  if (identical(sys, "Windows")) stop("linkOTB_linux() called on Windows.")
-  
-  # defaults
-  if (is.null(searchLocation)) searchLocation <- "/usr/bin/"
-  
-  # ---- manual override ----
-  if (!is.null(bin_OTB) && nzchar(bin_OTB)) {
-    
-    pathOTB <- normalizePath(bin_OTB, mustWork = FALSE)
-    otbRoot <- if (!is.null(root_OTB) && nzchar(root_OTB)) {
-      normalizePath(root_OTB, mustWork = FALSE)
-    } else {
-      normalizePath(file.path(pathOTB, ".."), mustWork = FALSE)
-    }
-    
-    cand_cmd <- c(file.path(pathOTB, "otbcli"), file.path(pathOTB, "otbcli.sh"))
-    cand_cmd <- cand_cmd[file.exists(cand_cmd)]
-    otbCmd <- if (length(cand_cmd)) cand_cmd[[1]] else NA_character_
-    
-    cand_env <- c(file.path(otbRoot, "otbenv.profile"), file.path(otbRoot, "bin", "otbenv.profile"))
-    cand_env <- cand_env[file.exists(cand_env)]
-    envScript <- if (length(cand_env)) cand_env[[1]] else NA_character_
-    
-    # launcher (critical for new workflow)
-    cand_launcher <- c(
-      file.path(pathOTB, "otbApplicationLauncherCommandLine"),
-      file.path(pathOTB, "otbApplicationLauncherCommandLine.sh"),
-      file.path(otbRoot, "bin", "otbApplicationLauncherCommandLine"),
-      file.path(otbRoot, "bin", "otbApplicationLauncherCommandLine.sh")
-    )
-    cand_launcher <- cand_launcher[file.exists(cand_launcher)]
-    launcher <- if (length(cand_launcher)) cand_launcher[[1]] else NA_character_
-    
-    version_df <- data.frame(
-      binDir = pathOTB,
-      baseDir = otbRoot,
-      otbCmd = otbCmd,
-      envScript = envScript,
-      installation_type = "OTB",
-      stringsAsFactors = FALSE
-    )
-    
-    gili <- list(
-      exist     = isTRUE(dir.exists(pathOTB)) &&
-        !is.na(otbCmd) && file.exists(otbCmd) &&
-        !is.na(launcher) && file.exists(launcher),
-      
-      # canonical paths
-      pathOTB   = pathOTB,
-      otbRoot   = otbRoot,
-      
-      # aliases (new core contract)
-      binDir    = pathOTB,
-      rootDir   = otbRoot,
-      
-      otbCmd    = otbCmd,
-      launcher  = launcher,
-      envScript = envScript,
-      
-      version      = version_df,
-      version_tbl  = version_df
-    )
-    
-    if (isTRUE(returnPaths)) return(gili)
-    return(invisible(NULL))
-  }
-  
-  # ---- autodetect ----
-  params_OTB <- findOTB(searchLocation = searchLocation, quiet = quiet)
-  
-  if (identical(params_OTB, FALSE) || is.null(params_OTB) ||
-      (is.list(params_OTB) && length(params_OTB) == 1 && identical(params_OTB[[1]], FALSE))) {
-    gili <- list(exist = FALSE)
-    if (isTRUE(returnPaths)) return(gili)
-    return(invisible(NULL))
-  }
-  
-  if (!is.data.frame(params_OTB) || nrow(params_OTB) == 0) {
-    gili <- list(exist = FALSE)
-    if (isTRUE(returnPaths)) return(gili)
-    return(invisible(NULL))
-  }
-  
-  # optional installation-type filter
-  if (!is.null(type_OTB) && nzchar(type_OTB) && ("installation_type" %in% names(params_OTB))) {
-    params2 <- params_OTB[params_OTB$installation_type %in% type_OTB, , drop = FALSE]
-    if (nrow(params2) > 0) params_OTB <- params2
-  }
-  
-  # select installation
-  if (nrow(params_OTB) == 1) {
-    idx <- 1L
-  } else if (is.numeric(ver_select) && ver_select > 0) {
-    idx <- as.integer(ver_select)
-  } else if (isTRUE(ver_select)) {
-    if (!quiet) {
-      cat("You have more than one valid OTB version\n")
-      print(params_OTB, right = FALSE, row.names = TRUE)
-    }
-    idx <- suppressWarnings(as.integer(readline(prompt = "Please choose one:  ")))
-  } else {
-    sel_paths <- if ("binDir" %in% names(params_OTB)) params_OTB$binDir else params_OTB$pathOTB
-    idx <- getrowotbVer(sel_paths)
-  }
-  if (is.na(idx) || idx < 1L || idx > nrow(params_OTB)) idx <- 1L
-  
-  pathOTB <- normalizePath(params_OTB$binDir[[idx]], mustWork = FALSE)
-  
-  otbRoot <- if ("baseDir" %in% names(params_OTB) && nzchar(params_OTB$baseDir[[idx]])) {
-    normalizePath(params_OTB$baseDir[[idx]], mustWork = FALSE)
-  } else {
-    normalizePath(file.path(pathOTB, ".."), mustWork = FALSE)
-  }
-  
-  cand_cmd <- c(
-    if ("otbCmd" %in% names(params_OTB)) params_OTB$otbCmd[[idx]] else NA_character_,
-    file.path(pathOTB, "otbcli")
-  )
-  cand_cmd <- unique(cand_cmd[!is.na(cand_cmd) & nzchar(cand_cmd)])
-  cand_cmd <- cand_cmd[file.exists(cand_cmd)]
-  otbCmd <- if (length(cand_cmd)) cand_cmd[[1]] else NA_character_
-  
-  envScript <- NA_character_
-  if ("envScript" %in% names(params_OTB)) {
-    es <- params_OTB$envScript[[idx]]
-    if (!is.na(es) && nzchar(es) && file.exists(es)) {
-      envScript <- normalizePath(es, mustWork = FALSE)
-    }
-  }
-  if (is.na(envScript)) {
-    cand_env <- c(
-      file.path(otbRoot, "otbenv.profile"),
-      file.path(otbRoot, "bin", "otbenv.profile")
-    )
-    cand_env <- cand_env[file.exists(cand_env)]
-    envScript <- if (length(cand_env)) cand_env[[1]] else NA_character_
-  }
-  
-  # launcher: required for capabilities/help on Linux
-  cand_launcher <- c(
-    file.path(pathOTB, "otbApplicationLauncherCommandLine"),
-    file.path(pathOTB, "otbApplicationLauncherCommandLine.sh"),
-    file.path(otbRoot, "bin", "otbApplicationLauncherCommandLine"),
-    file.path(otbRoot, "bin", "otbApplicationLauncherCommandLine.sh")
-  )
-  cand_launcher <- cand_launcher[file.exists(cand_launcher)]
-  launcher <- if (length(cand_launcher)) cand_launcher[[1]] else NA_character_
-  
-  gili <- list(
-    # canonical paths
-    pathOTB   = pathOTB,
-    otbRoot   = otbRoot,
-    
-    # aliases (new core contract)
-    binDir    = pathOTB,
-    rootDir   = otbRoot,
-    
-    otbCmd    = otbCmd,
-    launcher  = launcher,
-    envScript = envScript,
-    
-    version      = params_OTB,
-    version_tbl  = params_OTB,
-    
-    exist     = isTRUE(dir.exists(pathOTB)) &&
-      !is.na(otbCmd) && file.exists(otbCmd) &&
-      !is.na(launcher) && file.exists(launcher)
-  )
-  
-  if (isTRUE(returnPaths)) return(gili)
-  invisible(NULL)
+  if (identical(.otb_platform(), "Windows")) stop("linkOTB_linux() called on Windows.")
+  .otb_link_installation(bin_OTB, root_OTB, type_OTB, searchLocation,
+                         ver_select, quiet, returnPaths)
 }
-
-# ------------------------------------------------------------------
-# FOOTER — Migration / Workflow Information
-# ------------------------------------------------------------------
-# File:     R/otb_linux_link.R
-# Workflow: C (new consolidated OTB workflow)
-#
-# Role:
-#   - Linux/macOS OTB discovery + selection result -> gili descriptor
-#   - exist=TRUE requires otbCmd + launcher (launcher required for help/capabilities)
-#   - Adds new-core aliases: binDir/rootDir/version_tbl
-#   - No PATH/ENV mutation (ENV is built explicitly via .otb_env_linux() when running)
-#
-# ------------------------------------------------------------------

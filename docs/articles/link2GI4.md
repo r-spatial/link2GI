@@ -15,11 +15,15 @@ pass this path directly to `linkOTB(bin_OTB = ...)`, avoiding a full
 filesystem search. External OTB calls are skipped when the variable is
 unset.
 
-The introspection API currently stops on Windows. These parser examples
-therefore run only on non-Windows systems.
+Windows discovery and help queries use the same parameter parser as
+Linux and macOS. Windows execution requires PowerShell and the native
+OTB launcher; `otbenv.ps1` or `otbenv.bat` is loaded in the child
+process when detected.
 [`runOTB_isolated()`](https://r-spatial.github.io/link2GI/reference/runOTB_isolated.md)
-has a separate Windows runner for already prepared command lists and an
-OTB environment script; it does not provide Windows parser support.
+explicitly requires an environment script on Windows. No parent R
+environment variables are changed by the OTB child setup. Native Windows
+argument/isolation tests are included, but a Linux test run does not
+substitute for running those tests on Windows or for a live macOS run.
 
 ## Preview a command without OTB
 
@@ -45,9 +49,11 @@ cat(edge_command, "\n")
 #> otbApplicationLauncherCommandLine EdgeExtraction -in 'input image.tif' -out 'edge image.tif' float -filter touzi
 ```
 
-For a real installation, `retCommand=TRUE` also includes the explicit
-Unix environment. A preview may contain unfilled placeholders; actual
-execution checks required values first.
+For a real Unix installation, `retCommand=TRUE` also includes the
+explicit environment. Windows previews contain an encoded PowerShell
+command, preserving literal quotes and percent signs. A preview may
+contain unfilled placeholders; actual execution checks required values
+first.
 
 ## Discover applications and inspect one application
 
@@ -61,9 +67,11 @@ exposes the normalized metadata.
 ``` r
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
+
+  installations <- link2GI::findOTB(searchLocation = otb_bin)
 
   # Discovery returns application names; capabilities describe ONE application.
   applications <- link2GI::parseOTBAlgorithms(otb)
@@ -180,7 +188,7 @@ filenames with spaces.
 ``` r
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
 
@@ -255,7 +263,7 @@ replacement in
 ``` r
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
   cmd <- link2GI::parseOTBFunction("EdgeExtraction", otb)

@@ -68,7 +68,7 @@
                         <h4 data-toc-skip class="author">Chris
 Reudenbach</h4>
             
-            <h4 data-toc-skip class="date">2025-12-20</h4>
+            <h4 data-toc-skip class="date">2026-12-28</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/r-spatial/link2GI/blob/HEAD/vignettes/link2GI5.Rmd" class="external-link"><code>vignettes/link2GI5.Rmd</code></a></small>
       <div class="d-none name"><code>link2GI5.Rmd</code></div>
@@ -76,344 +76,143 @@ Reudenbach</h4>
 
     
     
-<p>Reproducible projects in R require three things to be
-<strong>explicit</strong> and <strong>stable</strong>:</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Package state</strong> - which packages and versions are
-used</li>
-<li>
-<strong>Filesystem layout</strong> - where data, outputs,
-configuration, and code live</li>
-<li>
-<strong>Execution entry points</strong> - which scripts define the
-workflow</li>
-</ol>
-<p>General-purpose tools such as <code>renv</code>,
-<code>usethis</code>, or <code>here</code> address parts of this
-problem. Project-template packages like <code>tinyProject</code>,
-<code>prodigenr</code>, or <code>workflowr</code> provide predefined
-directory layouts and conventions.</p>
-<p><code>link2GI</code> addresses a more specific use case: projects
-that combine R with <strong>external command-line geospatial
-software</strong> (e.g. GDAL, OTB, GRASS, SAGA) and therefore depend on
-a <strong>strict and reproducible directory and configuration
-structure</strong> across operating systems.</p>
-<div class="section level3">
-<h3 id="using-the-rstudio-gui">Using the RStudio GUI<a class="anchor" aria-label="anchor" href="#using-the-rstudio-gui"></a>
-</h3>
-<p>Using RStudio, a new project can be created by simply selecting the
-<strong><em>Create Project Structure (link2GI)</em></strong> template
-from the <strong><em>File -&gt; New Project -&gt; New Directory -&gt;
-New Project Wizard </em></strong> dialogue.</p>
-<div class="float">
-<img src="https://raw.githubusercontent.com/r-spatial/link2GI/master/figures/usegui.gif" alt="Animated demonstration of the link2GI GUI workflow"><div class="figcaption">Animated demonstration of the link2GI GUI
-workflow</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="console-best-practice-workflow">Console Best-Practice Workflow<a class="anchor" aria-label="anchor" href="#console-best-practice-workflow"></a>
-</h3>
-<p>This section provides a <strong>minimal, canonical workflow</strong>
-for spatial R projects using <code>link2GI</code>. It is intended as a
-<strong>quick entry point</strong> before the more detailed explanations
-below. However it will cover most standard demands</p>
-<div class="section level4">
-<h4 id="minimal-recommended-lifecycle">Minimal recommended lifecycle<a class="anchor" aria-label="anchor" href="#minimal-recommended-lifecycle"></a>
-</h4>
-<ol style="list-style-type: decimal">
-<li>
-<p><strong>Once</strong>: create the project</p>
+<p><code><a href="../reference/initProj.html">initProj()</a></code> creates a project once. The generated
+<code>src/main-control.R</code> finds the RStudio project root, reads
+the master YAML, and sources <code>000_setup.R</code> once.
+<code><a href="../reference/setupProj.html">setupProj()</a></code> reconstructs directories and runtime settings
+for an existing project. Creating a project again from its current
+working directory raises an error; it does not intentionally create a
+nested copy.</p>
+<div class="section level2">
+<h2 id="a-complete-executable-lifecycle">A complete executable lifecycle<a class="anchor" aria-label="anchor" href="#a-complete-executable-lifecycle"></a>
+</h2>
+<p>The example below is also used in the function help and tests. It
+first computes folder paths without creating them, then generates and
+starts a minimal project in a temporary directory. In normal use, open
+the generated <code>.Rproj</code> file and run
+<code>src/main-control.R</code>. The example temporarily changes the
+working directory to simulate opening that project, and restores it on
+exit.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/r-spatial/link2GI/" class="external-link">link2GI</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/initProj.html">initProj</a></span><span class="op">(</span><span class="st">"~/projects/example"</span>, standard_setup <span class="op">=</span> <span class="st">"baseSpatial"</span><span class="op">)</span></span></code></pre></div>
-</li>
-<li>
-<p><strong>Always</strong>: inside the project</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="st">"src/functions/000_setup.R"</span><span class="op">)</span></span></code></pre></div>
-</li>
-</ol>
-<div class="section level5">
-<h5 id="ad-1---project-creation">Ad 1 - Project creation<a class="anchor" aria-label="anchor" href="#ad-1---project-creation"></a>
-</h5>
-<p>Run <strong>outside</strong> the project directory. This creates:</p>
-<ul>
-<li>a fixed folder structure</li>
-<li>an RStudio project</li>
-<li>optional Git repository</li>
-<li>optional <code>renv</code> environment</li>
-<li>skeleton scripts and configuration files</li>
-<li>opens the Rstudio session</li>
-</ul>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/r-spatial/link2GI/" class="external-link">link2GI</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># Inspect the preset and calculate paths without creating directories.</span></span>
+<span><span class="va">settings</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/setup_default.html">setup_default</a></span><span class="op">(</span><span class="st">"advancedSpatial"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">settings</span><span class="op">$</span><span class="va">libs</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "yaml"      "rprojroot" "here"      "fs"        "lubridate" "sf"</span></span>
+<span><span class="va">preview_root</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"link2gi folder preview "</span><span class="op">)</span></span>
+<span><span class="va">folder_preview</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/createFolders.html">createFolders</a></span><span class="op">(</span></span>
+<span>  <span class="va">preview_root</span>, folders <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data/run"</span>, <span class="st">"docs/figures"</span><span class="op">)</span>, create_folders <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">folder_preview</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "run"     "figures"</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/initProj.html">initProj</a></span><span class="op">(</span></span>
-<span>  root_folder    <span class="op">=</span> <span class="st">"~/projects/my_spatial_project"</span>,</span>
-<span>  standard_setup <span class="op">=</span> <span class="st">"baseSpatial"</span>,</span>
-<span>  init_git       <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  init_renv      <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level5">
-<h5 id="ad-2---project-entry-point">Ad 2 - Project entry point<a class="anchor" aria-label="anchor" href="#ad-2---project-entry-point"></a>
-</h5>
-<p>After opening the project, define your root_folder and run the
-created setup script. This defines:</p>
-<ul>
-<li>all project paths (<code>dirs</code>)</li>
-<li>required libraries</li>
-<li>sourced helper functions</li>
-</ul>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">root_folder</span> <span class="op">&lt;-</span>  <span class="fu"><a href="https://rdrr.io/r/base/getwd.html" class="external-link">getwd</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="st">"src/functions/000_setup.R"</span><span class="op">)</span></span></code></pre></div>
-<blockquote>
-<p><strong>Important restrictions</strong></p>
-<ul>
-<li>
-<strong>Do not</strong> call <code><a href="../reference/initProj.html">initProj()</a></code> again — this
-duplicates folder-creation logic.</li>
-<li>
-<strong>Do not</strong> use <code><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd()</a></code>.</li>
-<li>
-<strong>Do not</strong> hard-code absolute paths.</li>
-<li>
-<strong>Do not</strong> mix setup code with analysis logic.</li>
-</ul>
-</blockquote>
-</div>
-</div>
+<span><span class="co"># The base preset needs only link2GI, yaml and rprojroot.</span></span>
+<span><span class="va">project_example</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"rprojroot"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">project_example</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eval.html" class="external-link">local</a></span><span class="op">(</span><span class="op">{</span></span>
+<span>    <span class="va">root</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"link2gi base project "</span><span class="op">)</span></span>
+<span>    <span class="va">dirs</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/initProj.html">initProj</a></span><span class="op">(</span></span>
+<span>      root_folder <span class="op">=</span> <span class="va">root</span>, standard_setup <span class="op">=</span> <span class="st">"base"</span>, appendlibs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>      init_git <span class="op">=</span> <span class="cn">FALSE</span>, init_renv <span class="op">=</span> <span class="cn">FALSE</span>, openproject <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>    <span class="op">)</span></span>
+<span>    <span class="co"># Opening the generated .Rproj in RStudio normally sets this directory.</span></span>
+<span>    <span class="va">previous</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/getwd.html" class="external-link">getwd</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/on.exit.html" class="external-link">on.exit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd</a></span><span class="op">(</span><span class="va">previous</span><span class="op">)</span>, add <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd</a></span><span class="op">(</span><span class="va">root</span><span class="op">)</span></span>
+<span>    <span class="va">env</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span>parent <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/sys.source.html" class="external-link">sys.source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">root</span>, <span class="st">"src"</span>, <span class="st">"main-control.R"</span><span class="op">)</span>, envir <span class="op">=</span> <span class="va">env</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>root <span class="op">=</span> <span class="va">root</span>, dirs <span class="op">=</span> <span class="va">dirs</span>, config <span class="op">=</span> <span class="va">env</span><span class="op">$</span><span class="va">config_master</span><span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">project_example</span><span class="op">$</span><span class="va">dirs</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co">#&gt;  [1] "data"      "docs"      "tmp"       "source"    "results"   "clean"    </span></span>
+<span><span class="co">#&gt;  [7] "run"       "figures"   "src"       "functions" "configs"</span></span></code></pre></div>
+<p><code>dirs$run</code> points to the <code>data/run</code> directory.
+<code>createFolders(..., create_folders=FALSE)</code> returns paths
+without creating directories. Trailing slashes and repeated folder
+requests do not create duplicate entries. For matching basenames such as
+<code>data/raw</code> and <code>docs/raw</code>, names include their
+parents (<code>data_raw</code> and <code>docs_raw</code>).</p>
 </div>
 <div class="section level2">
-<h2 id="comprehensive-workflow-description-and-design-principles">Comprehensive Workflow Description and Design Principles<a class="anchor" aria-label="anchor" href="#comprehensive-workflow-description-and-design-principles"></a>
+<h2 id="packages-and-optional-features">Packages and optional features<a class="anchor" aria-label="anchor" href="#packages-and-optional-features"></a>
 </h2>
-<ul>
-<li>
-<code><a href="../reference/initProj.html">initProj()</a></code> creates a project
-<strong>once</strong>.</li>
-<li>
-<code><a href="../reference/setupProj.html">setupProj()</a></code> reconstructs its environment <strong>every
-time</strong>.</li>
-</ul>
-<p>All advanced features described below build on this principle.</p>
-<div class="section level3">
-<h3 id="scope-of-initproj-in-link2gi">Scope of <code>initProj()</code> in link2GI<a class="anchor" aria-label="anchor" href="#scope-of-initproj-in-link2gi"></a>
-</h3>
-<p><code><a href="../reference/initProj.html">initProj()</a></code> is a <strong>project creation
-function</strong>, not a general runtime setup tool.</p>
-<p>It is designed to be executed <strong>once per project</strong>, at
-creation time. Its responsibilities are limited to:</p>
-<ul>
-<li>creating a defined folder hierarchy,</li>
-<li>generating initial scripts and configuration files,</li>
-<li>optionally initializing <code>git</code> and <code>renv</code>,</li>
-<li>writing an RStudio project file,</li>
-<li>selecting a predefined structural setup (<code>base</code>,
-<code>baseSpatial</code>, <code>advancedSpatial</code>, or
-YAML-based).</li>
-</ul>
-<p>After this step, the project exists as a <strong>static on-disk
-structure</strong>.</p>
+<p>The <code>base</code> preset needs link2GI, yaml and rprojroot. The
+spatial presets request additional packages listed by
+<code><a href="../reference/setup_default.html">setup_default()</a></code>. References such as <code>@libs_full</code>
+are expanded before package loading and before the bootstrap script is
+written. Unknown or cyclic references raise an error. Empty package
+names are ignored.</p>
+<p><code><a href="../reference/setupProj.html">setupProj()</a></code> loads requested libraries and installs
+missing ones. Additional <code>appendlibs</code> are preserved when a
+preset is selected. Install the required packages before working
+offline; project generation does not pin package versions
+automatically.</p>
+<p>Git and renv initialization are disabled by default.
+<code>init_git=TRUE</code> requires the Git executable.
+<code>init_renv=TRUE</code> requires the optional renv package, while
+<code>openproject=TRUE</code> requires rstudioapi and an available
+RStudio API. These packages are not needed merely to load link2GI or to
+create a base project.</p>
 </div>
-<div class="section level3">
-<h3 id="separation-of-responsibilities-initproj-vs-setupproj">Separation of responsibilities: <code>initProj()</code> vs
-<code>setupProj()</code><a class="anchor" aria-label="anchor" href="#separation-of-responsibilities-initproj-vs-setupproj"></a>
-</h3>
-<p>A core design decision in <code>link2GI</code> is the strict
-separation between <strong>project creation</strong> and <strong>project
-runtime setup</strong>.</p>
+<div class="section level2">
+<h2 id="generated-files">Generated files<a class="anchor" aria-label="anchor" href="#generated-files"></a>
+</h2>
 <table class="table">
 <colgroup>
-<col width="18%">
-<col width="81%">
+<col width="50%">
+<col width="50%">
 </colgroup>
 <thead><tr class="header">
-<th>Function</th>
-<th>Purpose</th>
+<th align="left">Path</th>
+<th align="left">Purpose</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code><a href="../reference/initProj.html">initProj()</a></code></td>
-<td>Create a new project on disk</td>
+<td align="left"><code>src/main-control.R</code></td>
+<td align="left">Project entry point; locates the root and reads master
+configuration.</td>
 </tr>
 <tr class="even">
-<td><code><a href="../reference/setupProj.html">setupProj()</a></code></td>
-<td>Re-create the runtime environment of an existing project</td>
+<td align="left"><code>src/functions/000_setup.R</code></td>
+<td align="left">Defines relative folders and libraries and calls
+<code><a href="../reference/setupProj.html">setupProj()</a></code> once.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>src/configs/config-master.yml</code></td>
+<td align="left">Optional GIS search paths and processing switches.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>src/pre-processing.R</code></td>
+<td align="left">Reads <code>config_preprocessing</code>.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>src/processing.R</code></td>
+<td align="left">Reads <code>config_processing</code>.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>src/post-processing.R</code></td>
+<td align="left">Reads <code>config_postprocessing</code>.</td>
 </tr>
 </tbody>
 </table>
-<div class="section level4">
-<h4 id="initproj">
-<code>initProj()</code><a class="anchor" aria-label="anchor" href="#initproj"></a>
-</h4>
-<ul>
-<li>must be run <strong>outside</strong> the project directory,</li>
-<li>creates folders, scripts, and configuration files,</li>
-<li>must <strong>not</strong> be called again inside an existing
-project.</li>
-</ul>
-<p>Calling <code><a href="../reference/initProj.html">initProj()</a></code> from inside a project directory will
-create <strong>nested duplicate folder trees</strong>. This behaviour is
-intentional given its role as a project generator.</p>
+<p>The phase scripts preserve <code>config_master</code>. YAML search
+locations are paths or <code>null</code>; YAML does not execute strings
+containing R function calls.</p>
 </div>
-<div class="section level4">
-<h4 id="setupproj">
-<code>setupProj()</code><a class="anchor" aria-label="anchor" href="#setupproj"></a>
-</h4>
-<ul>
-<li>is intended to be called <strong>inside an existing
-project</strong>,</li>
-<li>ensures required folders exist,</li>
-<li>loads libraries,</li>
-<li>sources project-specific functions,</li>
-<li>returns the <code>dirs</code> object.</li>
-</ul>
-<p>All runtime scripts (e.g. <code>main-control.R</code>, processing
-scripts, Quarto documents) should rely on
-<code><a href="../reference/setupProj.html">setupProj()</a></code>—<strong>never on
-<code><a href="../reference/initProj.html">initProj()</a></code></strong>.</p>
-</div>
-</div>
-<div class="section level3">
-<h3 id="default-setups-and-configuration-driven-structure">Default setups and configuration-driven structure<a class="anchor" aria-label="anchor" href="#default-setups-and-configuration-driven-structure"></a>
-</h3>
-<p><code>link2GI</code> ships with predefined structural setups stored
-in a YAML configuration file. These setups define:</p>
-<ul>
-<li>logical data subfolders (<code>dataFolder</code>),</li>
-<li>documentation folders (<code>docsFolder</code>),</li>
-<li>temporary folders (<code>tmpFolder</code>),</li>
-<li>code locations (<code>code_subfolder</code>),</li>
-<li>required libraries,</li>
-<li>optional <code>git</code> and <code>renv</code> initialisation.</li>
-</ul>
-<p>Defaults can be inspected programmatically:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/setup_default.html">setup_default</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/setup_default.html">setup_default</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">baseSpatial</span></span></code></pre></div>
-<p>The defaults are <strong>declarative</strong>: they describe
-structure, not behaviour.</p>
-</div>
-<div class="section level3">
-<h3 id="creating-a-project-from-the-console">Creating a project from the console<a class="anchor" aria-label="anchor" href="#creating-a-project-from-the-console"></a>
-</h3>
-<p>A minimal example using a predefined setup:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">root_folder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">dirs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/initProj.html">initProj</a></span><span class="op">(</span></span>
-<span>  root_folder    <span class="op">=</span> <span class="va">root_folder</span>,</span>
-<span>  standard_setup <span class="op">=</span> <span class="st">"baseSpatial"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>This creates the full directory structure, initial scripts, and
-configuration files.</p>
-</div>
-<div class="section level3">
-<h3 id="customising-a-project-at-creation-time">Customising a project at creation time<a class="anchor" aria-label="anchor" href="#customising-a-project-at-creation-time"></a>
-</h3>
-<p>Defaults can be extended during project creation:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dirs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/initProj.html">initProj</a></span><span class="op">(</span></span>
-<span>  root_folder    <span class="op">=</span> <span class="st">"~/projects/my_project"</span>,</span>
-<span>  standard_setup <span class="op">=</span> <span class="st">"baseSpatial"</span>,</span>
-<span>  folders        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data/raw/provider1"</span>, <span class="st">"docs/quarto"</span><span class="op">)</span>,</span>
-<span>  init_git       <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  init_renv      <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>This creates a project whose structure is the union of the selected
-default and the explicitly provided additions.</p>
-</div>
-<div class="section level3">
-<h3 id="location-tags-loc_name">Location tags (<code>loc_name</code>)<a class="anchor" aria-label="anchor" href="#location-tags-loc_name"></a>
-</h3>
-<p>The optional <code>loc_name</code> argument introduces a second
-hierarchy level below <code>data/</code>, <code>docs/</code>, and
-<code>tmp/</code>.</p>
-<p>This is intended for workflows where a <strong>single project manages
-multiple spatial sites or regions</strong>. If this distinction is not
-required, <code>loc_name</code> should be left <code>NULL</code>.</p>
-</div>
-<div class="section level3">
-<h3 id="the-role-of-srcfunctions000_setup-r">The role of <code>src/functions/000_setup.R</code><a class="anchor" aria-label="anchor" href="#the-role-of-srcfunctions000_setup-r"></a>
-</h3>
-<p>Every <code>link2GI</code> project contains a single environment
-bootstrap script:</p>
-<pre><code>src/functions/000_setup.R</code></pre>
-<p>This script is a <strong>contract</strong>, not an example.</p>
-<p>Its responsibilities are:</p>
-<ol style="list-style-type: decimal">
-<li>define the project root folder,</li>
-<li>define relative folder paths,</li>
-<li>call <code><a href="../reference/setupProj.html">setupProj()</a></code> <strong>once</strong>,</li>
-<li>return the resulting <code>dirs</code> object.</li>
-</ol>
-<blockquote>
-<p><strong>Important restrictions</strong></p>
-<ul>
-<li>call <code><a href="../reference/initProj.html">initProj()</a></code> again — this duplicates folder-creation
-logic.</li>
-<li>use <code><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd()</a></code>.</li>
-<li>hard-code absolute paths.</li>
-<li>mix setup code with analysis logic.</li>
-</ul>
-</blockquote>
-<p>A minimal, correct structure is:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">root_folder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/normalizePath.html" class="external-link">normalizePath</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/getwd.html" class="external-link">getwd</a></span><span class="op">(</span><span class="op">)</span>, winslash <span class="op">=</span> <span class="st">"/"</span>, mustWork <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">dirs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setupProj.html">setupProj</a></span><span class="op">(</span></span>
-<span>  root_folder    <span class="op">=</span> <span class="va">root_folder</span>,</span>
-<span>  folders        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data/source"</span>, <span class="st">"data/results"</span>, <span class="st">"docs/figures"</span>, <span class="st">"tmp"</span><span class="op">)</span>,</span>
-<span>  code_subfolder <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"src"</span>, <span class="st">"src/functions"</span>, <span class="st">"src/configs"</span><span class="op">)</span>,</span>
-<span>  libs           <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"terra"</span>, <span class="st">"sf"</span>, <span class="st">"dplyr"</span>, <span class="st">"link2GI"</span><span class="op">)</span>,</span>
-<span>  fcts_folder    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">root_folder</span>, <span class="st">"src"</span>, <span class="st">"functions"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">dirs</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="template-system-and-file-generation">Template system and file generation<a class="anchor" aria-label="anchor" href="#template-system-and-file-generation"></a>
-</h3>
-<p><code><a href="../reference/initProj.html">initProj()</a></code> generates project files by applying
-<code><a href="https://rdrr.io/pkg/brew/man/brew.html" class="external-link">brew::brew()</a></code> to templates shipped with the package.</p>
-<p>Templates are responsible <strong>only for writing files</strong>,
-not for managing runtime state.</p>
-<p>Each project uses exactly one setup template (selected via
-<code>standard_setup</code>) to generate <code>000_setup.R</code>.</p>
-<p>Maintaining multiple near-identical setup templates is discouraged. A
-recommended pattern is:</p>
-<ul>
-<li>one canonical setup template,</li>
-<li>multiple YAML presets describing different folder and library
-combinations.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="common-failure-modes">Common failure modes<a class="anchor" aria-label="anchor" href="#common-failure-modes"></a>
-</h3>
-<p><strong>Nested project directories</strong></p>
-<p>If a structure like this appears:</p>
-<pre><code>project/
-  data/
-  src/
-  project/
-    data/
-    src/</code></pre>
-<p>then <code><a href="../reference/initProj.html">initProj()</a></code> was executed inside an existing project
-or with an incorrect <code>root_folder</code>.</p>
-<p>This is expected behaviour for a project generator.</p>
-<p><strong><code>dirs</code> pointing to unexpected
-locations</strong></p>
-<p>If <code>dirs</code> contains absolute paths outside the project
-directory, verify that:</p>
-<ul>
-<li>
-<code>root_folder</code> is set to <code><a href="https://rdrr.io/r/base/getwd.html" class="external-link">getwd()</a></code> in
-<code>000_setup.R</code>,</li>
-<li>folder definitions are relative, not absolute.</li>
-</ul>
-</div>
+<div class="section level2">
+<h2 id="customization">Customization<a class="anchor" aria-label="anchor" href="#customization"></a>
+</h2>
+<p>Use <code>folders</code> and <code>appendlibs</code> in the initial
+<code><a href="../reference/initProj.html">initProj()</a></code> call to extend a preset. After project creation,
+edit <code>appendpaths</code> and <code>appendlibs</code> in
+<code>main-control.R</code> or the generated settings. Additional
+libraries and paths are merged with the preset rather than silently
+discarded. <code>loc_name</code> creates site-specific folders below
+data, docs and temporary directories.</p>
+<p>For a custom YAML preset, provide its name with
+<code>standard_setup</code> and its file with <code>ymlFN</code>. A
+configuration may contain a named preset or a single settings list. Keep
+data and code paths relative to the project root.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -8,7 +8,8 @@ test_that("rendered CLI articles include their shared example code without confi
   code_markers <- list(
     link2GI2 = c("applications", "edge_result", "edge_paths"),
     link2GI4 = c("edge_command", "pca_result", "edge_paths"),
-    link2GI6 = c("gdal_args", "gdal_result", "fingerprint")
+    link2GI6 = c("gdal_args", "gdal_result", "fingerprint"),
+    link2GI5 = c("project_example", "folder_preview", "initProj")
   )
   for (name in names(code_markers)) {
     source <- system.file("vignettes", paste0(name, ".Rmd"), package = "link2GI")
@@ -37,5 +38,5 @@ test_that("the README command example executes as displayed", {
   env <- new.env(parent = baseenv())
   invisible(capture.output(eval(parse(text = code), env)))
   expect_type(env$edge_command, "character")
-  expect_match(env$edge_command, "edge image.tif", fixed = TRUE)
+  expect_match(readable_otb_preview(env$edge_command), "edge image.tif", fixed = TRUE)
 })

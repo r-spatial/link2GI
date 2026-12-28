@@ -1,7 +1,9 @@
-# Setup project folder structure
+# Reconstruct a project's directories and runtime setup
 
-Defines folder structures and creates them if necessary, loads
-libraries, and sets other project relevant parameters.
+Create or describe directories, load requested packages and optionally
+source helper functions. Missing requested packages are installed. Empty
+package names are ignored. Explicit arguments take precedence over a
+selected preset.
 
 ## Usage
 
@@ -24,66 +26,82 @@ setupProj(
 
 - root_folder:
 
-  root directory of the project.
+  Project root directory.
 
 - folders:
 
-  list of sub folders within the project directory.
+  Relative subfolder paths.
 
 - code_subfolder:
 
-  sub folders for scripts and functions within the project directory
-  that will be created. The folders src, src/functions and src/config
-  are recommended.
+  Relative code subdirectories.
 
 - global:
 
-  logical: export path strings as global variables?
+  Export folder variables when TRUE.
 
 - libs:
 
-  vector with the names of libraries
+  Package names to load; NULL requests no packages unless supplied by a
+  preset.
 
 - setup_script:
 
-  Name of the installation script that contains all the settings
-  required for the project, such as additional libraries, optional
-  settings, colour schemes, etc. Important: It should not be used to
-  control the runtime parameters of the scripts. This file is not read
-  in automatically, even if it is located in the 'fcts_folder' folder.
+  Bootstrap filename excluded from sourcing, preventing recursion.
 
 - fcts_folder:
 
-  path of the folder holding the functions. All files in this folder
-  will be sourced at project start.
+  Directory containing project helper functions.
 
 - source_functions:
 
-  logical: should functions be sourced? Default is TRUE if fcts_folder
-  exists.
+  Source helpers; defaults to TRUE when fcts_folder is supplied.
 
 - standard_setup:
 
-  select one of the predefined settings c('base', 'baseSpatial',
-  'advancedSpatial'). In this case, only the name of the base folder is
-  required, but individual additional folders can be specified under
-  'folders' name of the git repository must be supplied to the function.
+  Optional project preset.
 
 - create_folders:
 
-  default is TRUE so create folders if not existing already.
+  FALSE calculates paths without creating directories.
 
 ## Value
 
-A list containing the project settings.
+A named list of folder paths.
 
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-setupProj(
-  root_folder = '~/edu', folders = c('data/', 'data/tmp/'),
-  libs = c('link2GI')
+# Inspect the preset and calculate paths without creating directories.
+settings <- link2GI::setup_default("advancedSpatial")
+print(utils::head(settings$libs))
+#> [1] "yaml"      "rprojroot" "here"      "fs"        "lubridate" "sf"
+preview_root <- tempfile("link2gi folder preview ")
+folder_preview <- link2GI::createFolders(
+  preview_root, folders = c("data/run", "docs/figures"), create_folders = FALSE
 )
-} # }
+print(names(folder_preview))
+#> [1] "run"     "figures"
+
+# The base preset needs only link2GI, yaml and rprojroot.
+project_example <- NULL
+if (requireNamespace("rprojroot", quietly = TRUE)) {
+  project_example <- local({
+    root <- tempfile("link2gi base project ")
+    dirs <- link2GI::initProj(
+      root_folder = root, standard_setup = "base", appendlibs = character(),
+      init_git = FALSE, init_renv = FALSE, openproject = FALSE
+    )
+    # Opening the generated .Rproj in RStudio normally sets this directory.
+    previous <- getwd()
+    on.exit(setwd(previous), add = TRUE)
+    setwd(root)
+    env <- new.env(parent = globalenv())
+    sys.source(file.path(root, "src", "main-control.R"), envir = env)
+    list(root = root, dirs = dirs, config = env$config_master)
+  })
+  print(names(project_example$dirs))
+}
+#>  [1] "data"      "docs"      "tmp"       "source"    "results"   "clean"
+#>  [7] "run"       "figures"   "src"       "functions" "configs"
 ```

@@ -33,53 +33,19 @@ parseOTBAlgorithms <- function(gili = NULL) {
     stop("No valid OTB installation found (gili$exist is FALSE).")
   }
   
-  sys <- Sys.info()[["sysname"]]
-  
-  if (identical(sys, "Windows")) {
-    
-    # bin directory
-    bin <- NULL
-    if (!is.null(gili$binDir) && nzchar(gili$binDir)) bin <- gili$binDir
-    if (is.null(bin) && !is.null(gili$pathOTB) && nzchar(gili$pathOTB)) bin <- gili$pathOTB
-    if (is.null(bin)) stop("gili does not provide a valid OTB bin directory (binDir/pathOTB).")
-    
-    bin <- utils::shortPathName(bin)
-    
-    f <- list.files(
-      path        = bin,
-      pattern     = "^otbcli_.+\\.(ps1|bat|exe)$",
-      full.names  = FALSE,
-      ignore.case = TRUE
-    )
-    if (!length(f)) return(character(0))
-    
-    base  <- sub("\\.(ps1|bat|exe)$", "", f, ignore.case = TRUE)
-    algos <- sub("^otbcli_", "", base, ignore.case = TRUE)
-    algos <- algos[nzchar(algos)]
-    
-    return(sort(unique(algos)))
+  root <- .otb_root_from_gili(gili)
+  dirs <- .otb_application_dirs(root)
+  files <- unlist(lapply(dirs, list.files, pattern = "^otbapp_.+[.](so|dylib|dll)$",
+                          ignore.case = TRUE), use.names = FALSE)
+  if (length(files)) return(sort(unique(sub("[.](so|dylib|dll)$", "", sub("^otbapp_", "", files, ignore.case = TRUE), ignore.case = TRUE))))
+  platform <- gili$platform
+  if (is.null(platform)) platform <- .otb_platform()
+  if (identical(platform, "Windows")) {
+    bin <- if (!is.null(gili$binDir)) gili$binDir else gili$pathOTB
+    wrappers <- list.files(bin, pattern = "^otbcli_.+[.](ps1|bat|exe)$", ignore.case = TRUE)
+    return(sort(unique(sub("[.](ps1|bat|exe)$", "", sub("^otbcli_", "", wrappers, ignore.case = TRUE), ignore.case = TRUE))))
   }
-  
-  # Linux/macOS: derive from application plugin libraries
-  otb_root  <- .otb_root_from_gili(gili)
-  env_named <- .otb_env_linux(otb_root)
-  
-  app_path <- env_named[["OTB_APPLICATION_PATH"]]
-  if (is.null(app_path) || !nzchar(app_path)) stop("OTB_APPLICATION_PATH could not be derived.")
-  app_dirs <- strsplit(app_path, ":", fixed = TRUE)[[1]]
-  app_dirs <- app_dirs[dir.exists(app_dirs)]
-  if (!length(app_dirs)) stop("OTB_APPLICATION_PATH resolves to no existing directories.")
-  
-  files <- unlist(lapply(app_dirs, function(d) {
-    list.files(d, pattern = "^otbapp_.*\\.(so|dylib|dll)$", full.names = FALSE)
-  }), use.names = FALSE)
-  
-  if (!length(files)) return(character(0))
-  
-  algos <- sub("^otbapp_", "", files)
-  algos <- sub("\\.(so|dylib|dll)$", "", algos, ignore.case = TRUE)
-  
-  sort(unique(algos))
+  character()
 }
 
 # ------------------------ exported: parseOTBFunction ------------------------
@@ -101,7 +67,9 @@ parseOTBAlgorithms <- function(gili = NULL) {
 #' @example inst/examples/otb-legacy.R
 #' @export
 parseOTBFunction <- function(algo = NULL, gili = NULL) {
-  
+  if (!is.character(algo) || length(algo) != 1L || is.na(algo) || !nzchar(algo)) {
+    stop("`algo` must be a non-empty character scalar.", call. = FALSE)
+  }
   if (is.null(gili)) gili <- linkOTB()
   caps <- otb_capabilities(algo, gili, include_param_help = TRUE)
   spec <- .otb_spec_from_params(caps$params)

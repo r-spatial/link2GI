@@ -1,6 +1,6 @@
 Binding: initProj
 Title: Create Project structure (link2GI)
-OpenFiles: src/pre-processing.R, src/post-processing.R, src/10-processing.R , src/functions/000_setup.R , src/main-control.R
+OpenFiles: src/pre-processing.R, src/post-processing.R, src/processing.R , src/functions/000_setup.R , src/main-control.R
 
 Parameter: init_git
 Widget: CheckboxInput

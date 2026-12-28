@@ -12,9 +12,9 @@
 #' @details
 #' The functions in this family are **non-invasive**: they do not mutate `PATH`
 #' or global environment variables. They rely on a valid OTB descriptor as
-#' returned by [linkOTB()]. Introspection currently stops on Windows. The examples
-#' therefore run only on non-Windows systems with `LINK2GI_OTB_BIN` configured.
-#' On Linux/macOS the implementation expects a working
+#' returned by [linkOTB()]. Examples run when `LINK2GI_OTB_BIN` is configured.
+#' Windows help queries use PowerShell and the detected OTB environment script
+#' in a child process. On Linux/macOS the implementation expects a working
 #' launcher (`gili$launcher`) and uses an explicit environment map internally.
 #'
 #' The common command representation is a list where:

@@ -2,55 +2,31 @@
 % Please edit documentation in R/otb_windows_search.R
 \name{searchOTBW}
 \alias{searchOTBW}
-\title{Search for OTB installations on Windows (bounded, cmd-free)}
+\title{Search for OTB installations on Windows}
 \usage{
-searchOTBW(searchLocation = "C:/", DL = NULL, maxdepth = 8L, quiet = FALSE)
+searchOTBW(searchLocation = NULL, DL = NULL, maxdepth = 8L, quiet = FALSE)
 }
 \arguments{
-\item{searchLocation}{Character scalar. Root directory to search
-(default \code{"C:/"}).}
+\item{searchLocation}{Optional character vector of roots. NULL uses configured,
+user-program and conventional installation locations, as in findOTB().}
 
-\item{DL}{Character scalar. Deprecated alias for \code{searchLocation}.}
+\item{DL}{Deprecated alias, used when searchLocation is NULL.}
 
-\item{maxdepth}{Integer. Best-effort maximum recursion depth for the
-recursive \code{list.files()} search (default \code{8}).}
+\item{maxdepth}{Maximum directory depth, enforced before descending.}
 
-\item{quiet}{Logical. If \code{TRUE}, suppress messages.}
+\item{quiet}{Suppress search messages.}
 }
 \value{
-A \code{data.frame} with one row per detected installation and columns:
-\describe{
-  \item{binDir}{Normalized path to \code{<root>/bin}.}
-  \item{baseDir}{Normalized OTB root directory.}
-  \item{otbCmd}{Path to a detected CLI wrapper (ps1/bat/exe).}
-  \item{envScript}{Path to \code{otbenv.ps1} or \code{otbenv.bat}.}
-  \item{launcher}{Path to \code{otbApplicationLauncherCommandLine.exe}.}
-  \item{installation_type}{Classification string (e.g., \code{"OTB_STANDALONE_PS1"}).}
-}
+Installation table, including an empty table if nothing is found.
 }
 \description{
-Detects Orfeo Toolbox (OTB) installations on Windows using a bounded set of
-plausible roots (no full-disk crawl). Modern standalone bundles (OTB 9.x)
-are detected by the presence of:
-\itemize{
-  \item an environment script: \code{otbenv.ps1} (preferred) or \code{otbenv.bat}
-  \item a launcher: \code{bin/otbApplicationLauncherCommandLine.exe}
-  \item at least one CLI wrapper in \code{bin/}:
-    \code{otbcli_*.ps1}, \code{otbcli_*.bat}, or \code{otbcli_*.exe}
-}
-}
-\details{
-Backward compatibility: older callers may pass \code{DL} instead of
-\code{searchLocation}. Internally, \code{DL} is treated as an alias for
-\code{searchLocation}.
+Find native OTB launchers in a bounded directory traversal. Environment scripts
+otbenv.ps1 and otbenv.bat are detected in the root or bin directory. The native
+launcher is retained even when only application-specific wrappers are present.
 }
 \examples{
-\dontrun{
-# bounded search under C:/
-searchOTBW("C:/", quiet = FALSE)
-
-# legacy alias
-searchOTBW(DL = "C:/", quiet = FALSE)
+otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
+if (.Platform$OS.type == "windows" && nzchar(otb_bin)) {
+  searchOTBW(searchLocation = otb_bin, quiet = TRUE)
 }
-
 }

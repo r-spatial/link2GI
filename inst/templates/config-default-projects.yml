@@ -3,10 +3,10 @@ base:
   docsFolder: ["figures"]
   tmpFolder: ["tmp"]
   code_subfolder: ["src", "src/functions", "src/configs"]
-  init_git: true
-  init_renv: true
+  init_git: false
+  init_renv: false
   global: false
-  libs: []
+  libs: [link2GI, yaml, rprojroot]
   create_folders: true
   files:
     - "src/pre-processing.R"
@@ -21,10 +21,12 @@ baseSpatial:
   docsFolder: ["figures"]
   tmpFolder: ["tmp"]
   code_subfolder: ["src", "src/functions", "src/configs"]
-  init_git: true
-  init_renv: true
+  init_git: false
+  init_renv: false
   global: false
   libs:
+    - yaml
+    - rprojroot
     - terra
     - stars
     - sf
@@ -47,8 +49,8 @@ advancedSpatial:
   docsFolder: ["figures"]
   tmpFolder: ["tmp"]
   code_subfolder: ["src", "src/functions", "src/configs"]
-  init_git: true
-  init_renv: true
+  init_git: false
+  init_renv: false
   global: false
   libs: "@libs_full"
   create_folders: true
@@ -61,6 +63,8 @@ advancedSpatial:
 
 
 libs_full:
+  - yaml
+  - rprojroot
   - here
   - fs
   - lubridate

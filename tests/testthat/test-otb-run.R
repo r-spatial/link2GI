@@ -12,6 +12,7 @@ testthat::test_that("runOTB retCommand builds a command string", {
   )
   
   s <- link2GI::runOTB(cmd, gili = gili, retCommand = TRUE, quiet = TRUE)
+  s <- readable_otb_preview(s)
   
   testthat::expect_type(s, "character")
   testthat::expect_true(grepl("DimensionalityReduction", s, fixed = TRUE))

@@ -2,16 +2,16 @@
 
 ## Real world example
 
-A typical use case is working with an existing GRASS project database.  
+A typical use case is working with an existing GRASS project database.
 GRASS stores all data in a structured *gisdbase* consisting of locations
 and mapsets.
 
-Raster and vector data are fully managed inside this structure.  
+Raster and vector data are fully managed inside this structure.
 This example shows how to integrate large external datasets into GRASS.
 
 ### Downloading census data
 
-We use German 2011 census data as a real-world big data example.  
+We use German 2011 census data as a real-world big data example.
 The dataset contains over 35 million grid points with multiple
 attributes.
 
@@ -38,14 +38,14 @@ dirs <- link2GI::createFolders(
 
 # Download census data
 url <- "https://www.zensus2011.de/SharedDocs/Downloads/DE/Pressemitteilung/DemografischeGrunddaten/csv_Bevoelkerung_100m_Gitter.zip?__blob=publicationFile&v=3"
-zipfile <- file.path(dirs$path_run, "testdata.zip")
+zipfile <- file.path(dirs$run, "testdata.zip")
 curl::curl_download(url, zipfile)
 
 # Extract CSV file
 unzip(
   zipfile,
   files = grep("[.]csv$", unzip(zipfile, list = TRUE)$Name, value = TRUE),
-  exdir = dirs$path_run,
+  exdir = dirs$run,
   junkpaths = TRUE,
   overwrite = TRUE
 )
@@ -59,7 +59,7 @@ m × 100 m grid cell.
 ``` r
 # Fast CSV import
 xyz <- data.table::fread(
-  file.path(dirs$path_run, "Zensus_Bevoelkerung_100m-Gitter.csv")
+  file.path(dirs$run, "Zensus_Bevoelkerung_100m-Gitter.csv")
 )
 
 head(xyz)
@@ -81,7 +81,7 @@ ycol <- num_cols[2]
 vcol <- num_cols[3]
 
 # Build xyz matrix
-xyz3 <- xyz[, c(xcol, ycol, vcol)]
+xyz3 <- xyz[, c(xcol, ycol, vcol), with = FALSE]
 names(xyz3) <- c("x", "y", "z")
 
 # Create raster from xyz table
@@ -126,7 +126,7 @@ require(rgrass)
 require(terra)
 
 # Write raster to GeoTIFF
-tif_file <- file.path(dirs$path_run, "Zensus_Bevoelkerung_100m-Gitter.tif")
+tif_file <- file.path(dirs$run, "Zensus_Bevoelkerung_100m-Gitter.tif")
 terra::writeRaster(r, tif_file, overwrite = TRUE)
 
 # Register raster as external GRASS dataset

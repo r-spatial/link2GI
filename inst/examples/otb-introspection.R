@@ -1,8 +1,10 @@
 # Set LINK2GI_OTB_BIN to the bin directory of your OTB installation.
 otb_bin <- Sys.getenv("LINK2GI_OTB_BIN")
-if (nzchar(otb_bin) && .Platform$OS.type != "windows") {
+if (nzchar(otb_bin)) {
   otb <- link2GI::linkOTB(bin_OTB = otb_bin)
   stopifnot(isTRUE(otb$exist))
+
+  installations <- link2GI::findOTB(searchLocation = otb_bin)
 
   # Discovery returns application names; capabilities describe ONE application.
   applications <- link2GI::parseOTBAlgorithms(otb)

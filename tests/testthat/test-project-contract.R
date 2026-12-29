@@ -2,7 +2,8 @@ test_that("createFolders can describe paths without creating them", {
   td <- file.path(withr::local_tempdir(), "not-created")
   paths <- createFolders(td, c("run/", "run", "data/raw", "docs/raw"), create_folders = FALSE)
   expect_false(dir.exists(td))
-  expect_identical(paths$run, file.path(td, "run"))
+  expected <- file.path(normalizePath(dirname(td), winslash = "/"), basename(td), "run")
+  expect_identical(paths$run, expected)
   expect_true(all(c("data_raw", "docs_raw") %in% names(paths)))
   paths <- createFolders(td, c("run/", "data/raw", "docs/raw"))
   expect_true(all(dir.exists(unlist(paths))))
@@ -25,8 +26,9 @@ test_that("a generated base project can start and load phase configuration", {
   dirs <- initProj(td, standard_setup = "base", appendlibs = character(), init_git = FALSE, init_renv = FALSE)
   expect_true(file.exists(file.path(td, "src", "main-control.R")))
   expect_true(file.exists(file.path(td, "src", "functions", "000_setup.R")))
-  expect_identical(dirs$run, file.path(td, "data", "run"))
-  expect_identical(dirs$tmp, file.path(td, "tmp"))
+  canonical <- normalizePath(td, winslash = "/", mustWork = TRUE)
+  expect_identical(dirs$run, file.path(canonical, "data", "run"))
+  expect_identical(dirs$tmp, file.path(canonical, "tmp"))
   for (path in list.files(file.path(td, "src"), pattern = "[.]R$", full.names = TRUE, recursive = TRUE)) {
     expect_no_error(parse(path))
   }

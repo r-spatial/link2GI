@@ -7,7 +7,8 @@
 - Respect explicit GDAL paths and improve GDAL/SAGA discovery and
   version selection.
 - Correct GRASS projection handling and vector import/export names.
-- Repair project setup, optional dependencies and error propagation.
+- Repair project setup, canonical paths, optional dependencies and error
+  propagation.
 - Update executable examples, documentation and regression/integration
   tests; remove obsolete code.
 

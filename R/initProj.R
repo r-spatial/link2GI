@@ -61,7 +61,18 @@ setup_default <- function(default = NULL, new_folder_list = NULL, new_folder_lis
   }
   path <- path.expand(path)
   if (!grepl("^(/|[A-Za-z]:[/\\\\]|[/\\\\]{2})", path)) path <- file.path(getwd(), path)
-  normalizePath(path, winslash = "/", mustWork = FALSE)
+  # Resolve the existing ancestor even when the project itself does not exist.
+  # Otherwise symlinks and Windows short paths change after directory creation.
+  suffix <- character()
+  ancestor <- path
+  while (!file.exists(ancestor) && !dir.exists(ancestor)) {
+    parent <- dirname(ancestor)
+    if (identical(parent, ancestor)) break
+    suffix <- c(basename(ancestor), suffix)
+    ancestor <- parent
+  }
+  ancestor <- normalizePath(ancestor, winslash = "/", mustWork = FALSE)
+  if (length(suffix)) do.call(file.path, c(list(ancestor), as.list(suffix))) else ancestor
 }
 
 #' Calculate or create project directories

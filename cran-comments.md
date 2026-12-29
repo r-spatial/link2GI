@@ -6,13 +6,16 @@ handling and project setup. Examples and regression tests were updated.
 ## Test environments
 
 Local: Linux x86_64, R 4.6.2; OTB 9.1.1, GDAL 3.8.4, GRASS 8.3.2 and SAGA 9.3.1.
-Windows, macOS, R-devel and OTB 10.0.0 results are pending the prepared CI runs.
+GitHub Actions results for the current candidate (Linux release/devel, Windows,
+macOS and OTB 10.0.0) must be collected after pushing the project-path fix.
 
 ## R CMD check results
 
 Local `R CMD check --as-cran`, including the PDF manual and all four live GIS
-integrations: 0 errors, 0 warnings, 3 NOTES. Tests: 764 assertions passed,
+integrations: 0 errors, 0 warnings, 4 NOTES. Tests: 777 assertions passed,
 0 failures, 0 warnings, 2 Windows-only skips. Examples and vignette rebuilds pass.
+The complete check also passes with a symlinked temporary directory, including
+project creation, canonical bootstrap aliases and the generated project startup.
 
 Draft: online incoming checks remain pending because the local test environment
 cannot reach CRAN. Finalize the platform and reverse-dependency results before
@@ -25,6 +28,8 @@ The local manual check builds the PDF successfully. The remaining NOTES are:
   option in initProj(). The default is FALSE; existing global bindings are
   preserved. This behavior has regression tests.
 - HTML manual validation is skipped because HTML Tidy is not installed locally.
+- The gdal_context example slightly exceeds the 5-second combined CPU threshold
+  locally (about 5 seconds CPU, under 5 seconds elapsed).
 
 ## External software
 

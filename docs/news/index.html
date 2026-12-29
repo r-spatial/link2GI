@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">link2GI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7-4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7-5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,46 +40,13 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.7-4" id="link2gi-07-4-development">link2GI 0.7-4 (development)<a class="anchor" aria-label="anchor" href="#link2gi-07-4-development"></a></h2>
-<div class="section level3">
-<h3 id="confirmed-interface-regressions-0-7-4">Confirmed interface regressions<a class="anchor" aria-label="anchor" href="#confirmed-interface-regressions-0-7-4"></a></h3>
-<ul><li>Infer GRASS raster-file projections after loading the dataset and preserve explicit EPSG values.</li>
-<li>Accept numeric-leading OTB parameter keys and validate templates across all installed applications.</li>
-<li>Respect explicit GDAL installations, validate quoted searches and preserve R options during selection.</li>
-<li>Keep project bootstrap aliases stable, source only R helpers and propagate startup failures.</li>
-<li>Normalize GRASS vector map names consistently across import/export and share executable examples.</li>
-<li>Validate SAGA executables, select numeric versions deterministically and avoid environment changes on invalid selections.</li>
-<li>Export global project paths as scalar values without inherited-name collisions.</li>
+<h2 class="pkg-version" data-toc-text="0.7-5" id="link2gi-07-5">link2GI 0.7-5<a class="anchor" aria-label="anchor" href="#link2gi-07-5"></a></h2>
+<ul><li>Stabilize OTB parsing, command validation, execution and installation discovery.</li>
+<li>Respect explicit GDAL paths and improve GDAL/SAGA discovery and version selection.</li>
+<li>Correct GRASS projection handling and vector import/export names.</li>
+<li>Repair project setup, optional dependencies and error propagation.</li>
+<li>Update executable examples, documentation and regression/integration tests; remove obsolete code.</li>
 </ul></div>
-<div class="section level3">
-<h3 id="installation-discovery-and-projects-0-7-4">Installation discovery and projects<a class="anchor" aria-label="anchor" href="#installation-discovery-and-projects-0-7-4"></a></h3>
-<ul><li>Share bounded OTB search and deterministic version/type selection across platforms; accept root-only overrides and launcher-only bundles.</li>
-<li>Route Windows OTB help and execution through an isolated PowerShell environment and native argument handling; include Windows runtime tests.</li>
-<li>Add macOS loader paths and multiarch application directories; correct the GRASS configuration fallback.</li>
-<li>Make renv and rstudioapi optional; declare example and project bootstrap dependencies.</li>
-<li>Resolve preset library references, preserve additional packages, honor folder dry runs, and test generated project startup and phase configuration.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="source-cleanup-0-7-4">Source cleanup<a class="anchor" aria-label="anchor" href="#source-cleanup-0-7-4"></a></h3>
-<ul><li>Remove shadowed OTB, GDAL and GRASS implementations and obsolete project templates.</li>
-<li>Remove stale generated vignette copies and migration notes; synchronize release notes.</li>
-<li>Check source definitions in CI and keep local output artifacts out of package builds.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="examples-and-documentation-0-7-4">Examples and documentation<a class="anchor" aria-label="anchor" href="#examples-and-documentation-0-7-4"></a></h3>
-<ul><li>Share executable OTB/GDAL examples between function help, articles, and tests.</li>
-<li>Replace invalid discovery and single-band PCA examples; document actual return values and platform limits.</li>
-<li>Test the generated help examples and real documented workflows with configured CLI binaries.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="bug-fixes-0-7-4">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-7-4"></a></h3>
-<ul><li>Activate the package testthat entry point and add offline OTB help fixtures and opt-in OTB integration tests.</li>
-<li>Normalize legacy and current OTB commands without forwarding help metadata or mandatory markers.</li>
-<li>Preserve literal process arguments and explicit environments in OTB and GDAL calls; retain process diagnostics.</li>
-<li>Restore OTB raster/path returns, required-value checks, and nonzero-exit errors.</li>
-<li>Distinguish mandatory declarations, defaults, and active choice branches when parsing OTB help and building commands.</li>
-</ul></div>
-</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7-3" id="link2gi-07-3">link2GI 0.7-3<a class="anchor" aria-label="anchor" href="#link2gi-07-3"></a></h2>
 <div class="section level3">

@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">link2GI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7-4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7-5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,7 +68,7 @@
                         <h4 data-toc-skip class="author">Chris
 Reudenbach</h4>
             
-            <h4 data-toc-skip class="date">2026-12-28</h4>
+            <h4 data-toc-skip class="date">2026-12-29</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/r-spatial/link2GI/blob/HEAD/vignettes/link2GI6.Rmd" class="external-link"><code>vignettes/link2GI6.Rmd</code></a></small>
       <div class="d-none name"><code>link2GI6.Rmd</code></div>
@@ -138,7 +138,7 @@ environment.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">version</span><span class="op">$</span><span class="va">stdout</span><span class="op">)</span></span>
 <span></span>
 <span>  <span class="co"># Reuse an existing linkGDAL() result when one is already available.</span></span>
-<span>  <span class="va">gdal_link</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkGDAL.html">linkGDAL</a></span><span class="op">(</span>searchLocation <span class="op">=</span> <span class="va">gdal_bin</span><span class="op">)</span></span>
+<span>  <span class="va">gdal_link</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/linkGDAL.html">linkGDAL</a></span><span class="op">(</span>bin_GDAL <span class="op">=</span> <span class="va">gdal_bin</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">gdal_link</span><span class="op">$</span><span class="va">exist</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="va">linked_ctx</span> <span class="op">&lt;-</span> <span class="fu">link2GI</span><span class="fu">::</span><span class="fu"><a href="../reference/gdal_context_from_link.html">gdal_context_from_link</a></span><span class="op">(</span></span>
 <span>    <span class="va">gdal_link</span>, log_file <span class="op">=</span> <span class="va">ctx</span><span class="op">$</span><span class="va">log_file</span>, help_cache_dir <span class="op">=</span> <span class="va">ctx</span><span class="op">$</span><span class="va">help_cache_dir</span></span>

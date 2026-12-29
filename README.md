@@ -26,15 +26,10 @@ environment settings as provided by `linkSAGA`.
 
 ## Installation
 
-`link2GI`is up to CRAN, please use `install.packages("link2GI")`.
+Install the released package from CRAN:
 
-However it is strongly recommended to install the latest stable development version:
-
-``` r
-# devtools package
-devtools::install_github("r-spatial/link2GI", ref = "master")
-# remotes package
-remotes::install_github("r-spatial/link2GI",ref = "master")
+```r
+install.packages("link2GI")
 ```
 
 ## Third Party software
@@ -132,3 +127,6 @@ SAGA candidates are validated before selection, and their numeric versions
 control automatic selection. Invalid selections leave the environment unchanged.
 Project helper errors stop startup and identify the failing script; canonical
 `src`, `functions`, and `configs` aliases remain stable with additional folders.
+
+Release-check commands and the CI matrix are documented in `CRAN-TESTS.md` in
+the source checkout. Start with `Rscript --vanilla tools/check-cran.R --preflight`.

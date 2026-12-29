@@ -1,70 +1,15 @@
 # Changelog
 
-## link2GI 0.7-4 (development)
+## link2GI 0.7-5
 
-### Confirmed interface regressions
-
-- Infer GRASS raster-file projections after loading the dataset and
-  preserve explicit EPSG values.
-- Accept numeric-leading OTB parameter keys and validate templates
-  across all installed applications.
-- Respect explicit GDAL installations, validate quoted searches and
-  preserve R options during selection.
-- Keep project bootstrap aliases stable, source only R helpers and
-  propagate startup failures.
-- Normalize GRASS vector map names consistently across import/export and
-  share executable examples.
-- Validate SAGA executables, select numeric versions deterministically
-  and avoid environment changes on invalid selections.
-- Export global project paths as scalar values without inherited-name
-  collisions.
-
-### Installation discovery and projects
-
-- Share bounded OTB search and deterministic version/type selection
-  across platforms; accept root-only overrides and launcher-only
-  bundles.
-- Route Windows OTB help and execution through an isolated PowerShell
-  environment and native argument handling; include Windows runtime
-  tests.
-- Add macOS loader paths and multiarch application directories; correct
-  the GRASS configuration fallback.
-- Make renv and rstudioapi optional; declare example and project
-  bootstrap dependencies.
-- Resolve preset library references, preserve additional packages, honor
-  folder dry runs, and test generated project startup and phase
-  configuration.
-
-### Source cleanup
-
-- Remove shadowed OTB, GDAL and GRASS implementations and obsolete
-  project templates.
-- Remove stale generated vignette copies and migration notes;
-  synchronize release notes.
-- Check source definitions in CI and keep local output artifacts out of
-  package builds.
-
-### Examples and documentation
-
-- Share executable OTB/GDAL examples between function help, articles,
-  and tests.
-- Replace invalid discovery and single-band PCA examples; document
-  actual return values and platform limits.
-- Test the generated help examples and real documented workflows with
-  configured CLI binaries.
-
-### Bug fixes
-
-- Activate the package testthat entry point and add offline OTB help
-  fixtures and opt-in OTB integration tests.
-- Normalize legacy and current OTB commands without forwarding help
-  metadata or mandatory markers.
-- Preserve literal process arguments and explicit environments in OTB
-  and GDAL calls; retain process diagnostics.
-- Restore OTB raster/path returns, required-value checks, and
-  nonzero-exit errors.
-- Distinguish mandatory declarations, defaults, and active choice
-  branches when parsing OTB help and building commands.
+- Stabilize OTB parsing, command validation, execution and installation
+  discovery.
+- Respect explicit GDAL paths and improve GDAL/SAGA discovery and
+  version selection.
+- Correct GRASS projection handling and vector import/export names.
+- Repair project setup, optional dependencies and error propagation.
+- Update executable examples, documentation and regression/integration
+  tests; remove obsolete code.
 
 ## link2GI 0.7-3
 

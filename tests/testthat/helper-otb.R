@@ -25,7 +25,8 @@ local_cli_script <- function(lines, .local_envir = parent.frame()) {
   withr::defer(unlink(td, recursive = TRUE), envir = .local_envir)
   script <- file.path(td, "probe.R")
   writeLines(lines, script)
-  list(command = file.path(R.home("bin"), "Rscript"), script = script, dir = td)
+  list(command = file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"),
+       script = script, dir = td)
 }
 
 local_otb_process <- function(lines, .local_envir = parent.frame()) {

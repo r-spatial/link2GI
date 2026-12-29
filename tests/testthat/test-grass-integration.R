@@ -1,8 +1,8 @@
 test_that("a live GRASS session preserves raster-file CRS and vector round trips", {
   skip_if(Sys.getenv("LINK2GI_TEST_GRASS") != "true", "Set LINK2GI_TEST_GRASS=true for a live GRASS session")
-  skip_if_not_installed("rgrass")
+  if (!requireNamespace("rgrass", quietly = TRUE)) stop("LINK2GI_TEST_GRASS=true requires the rgrass package.")
   installed <- findGRASS()
-  skip_if(identical(installed, FALSE), "GRASS executable is required")
+  if (identical(installed, FALSE)) stop("LINK2GI_TEST_GRASS=true requires a valid GRASS executable.")
   before <- Sys.getenv()
   withr::defer({
     Sys.unsetenv(setdiff(names(Sys.getenv()), names(before)))

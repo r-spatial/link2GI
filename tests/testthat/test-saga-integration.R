@@ -1,0 +1,10 @@
+test_that("a live SAGA installation can be selected and queried", {
+  bin <- Sys.getenv("LINK2GI_TEST_SAGA_BIN")
+  skip_if(!nzchar(bin), "Set LINK2GI_TEST_SAGA_BIN for a live SAGA installation")
+  withr::local_envvar(c(PATH = Sys.getenv("PATH"), SAGA_MLB = Sys.getenv("SAGA_MLB", unset = NA_character_)))
+  saga <- linkSAGA(default_SAGA = data.frame(binDir = bin))
+  expect_true(saga$exist)
+  expect_true(file.exists(saga$sagaCmd))
+  expect_identical(saga$sagaPath, normalizePath(bin, winslash = "/"))
+  expect_match(link2GI:::getSagaVer(saga$sagaPath), "^[0-9]+([.][0-9]+)+$")
+})

@@ -11,16 +11,64 @@ permissions:
 
 jobs:
   check:
-    runs-on: ${{ matrix.os }}
-    name: ${{ matrix.os }} (R release)
+    runs-on: ${{ matrix.config.os }}
+    name: ${{ matrix.config.os }} (R ${{ matrix.config.r }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        config:
+          - {os: ubuntu-latest, r: release}
+          - {os: ubuntu-latest, r: devel}
+          - {os: windows-latest, r: release}
+          - {os: macos-latest, r: release}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      R_KEEP_PKG_SOURCE: yes
-      _R_CHECK_FORCE_SUGGESTS_: "false"
+      R_KEEP_PKG_SOURCE: "yes"
+      _R_CHECK_FORCE_SUGGESTS_: "true"
+      LINK2GI_TEST_OTB_BIN: ""
+      LINK2GI_TEST_GDAL_BIN: ""
+      LINK2GI_TEST_SAGA_BIN: ""
+      LINK2GI_TEST_GRASS: "false"
+      LINK2GI_OTB_BIN: ""
+      LINK2GI_GDAL_BIN: ""
+      LINK2GI_RUN_GRASS_EXAMPLES: "false"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          use-public-rspm: true
+      - name: Check release tools and source definitions
+        run: |
+          Rscript tools/test-source-hygiene.R
+          Rscript tools/check-source.R
+          Rscript tools/test-cran-tools.R
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+      - name: Check release metadata and dependencies
+        run: Rscript tools/check-cran.R --preflight
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          args: 'c("--as-cran", "--no-manual")'
+          build_args: 'c("--no-manual")'
+
+  integration:
+    name: GIS integration (${{ matrix.config.os }}, OTB ${{ matrix.config.otb }})
+    runs-on: ${{ matrix.config.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: ubuntu-24.04, tools: all, otb: "9.1.1"}
+          - {os: ubuntu-24.04, tools: otb, otb: "10.0.0"}
+          - {os: windows-latest, tools: otb, otb: "9.1.1"}
+          - {os: windows-latest, tools: otb, otb: "10.0.0"}
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: "yes"
     steps:
       - uses: actions/checkout@v6
       - uses: r-lib/actions/setup-pandoc@v2
@@ -28,15 +76,31 @@ jobs:
         with:
           r-version: release
           use-public-rspm: true
-      - name: Check source definitions and maintenance checks
+      - name: Install Linux GIS tools
+        if: runner.os == 'Linux'
         run: |
-          Rscript tools/test-source-hygiene.R
-          Rscript tools/check-source.R
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gdal-bin grass-core saga libgl1 libglu1-mesa libopengl0
+          mkdir -p "$RUNNER_TEMP/otb"
+          curl --fail --location --retry 3 https://www.orfeo-toolbox.org/packages/OTB-${{ matrix.config.otb }}-Linux.tar.gz --output "$RUNNER_TEMP/otb.tar.gz"
+          tar -xzf "$RUNNER_TEMP/otb.tar.gz" -C "$RUNNER_TEMP/otb"
+      - name: Install Windows OTB
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri 'https://www.orfeo-toolbox.org/packages/OTB-${{ matrix.config.otb }}-Win64.zip' -OutFile "$env:RUNNER_TEMP/otb.zip"
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP/otb.zip" -DestinationPath "$env:RUNNER_TEMP/otb"
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
           needs: check
-      - uses: r-lib/actions/check-r-package@v2
+      - name: Run CRAN-style check with GIS integration
+        shell: bash
+        run: Rscript tools/check-cran.R --integration=${{ matrix.config.tools }} --otb-root="$RUNNER_TEMP/otb" --output="$RUNNER_TEMP/gis-check"
+      - name: Upload integration results
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
-          args: 'c("--no-manual")'
-          build_args: 'c("--no-manual")'
+          name: gis-check-${{ matrix.config.os }}-otb-${{ matrix.config.otb }}
+          path: ${{ runner.temp }}/gis-check
+          if-no-files-found: ignore

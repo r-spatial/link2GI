@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="index.html">link2GI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7-4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7-5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,13 +79,9 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p><code>link2GI</code>is up to CRAN, please use <code>install.packages("link2GI")</code>.</p>
-<p>However it is strongly recommended to install the latest stable development version:</p>
+<p>Install the released package from CRAN:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># devtools package</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/devtools/man/install-deprecated.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"r-spatial/link2GI"</span>, ref <span class="op">=</span> <span class="st">"master"</span><span class="op">)</span></span>
-<span><span class="co"># remotes package</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/remotes/man/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"r-spatial/link2GI"</span>,ref <span class="op">=</span> <span class="st">"master"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"link2GI"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="third-party-software">Third Party software<a class="anchor" aria-label="anchor" href="#third-party-software"></a>
@@ -137,6 +133,7 @@ It creates a clear folder structure, initial scripts, configuration templates, a
 <p>The <code>base</code> project preset needs only link2GI, yaml and rprojroot. Git, renv and opening RStudio are opt-in. The optional renv and rstudioapi packages are checked when requested. Preset library references are expanded before loading, and additional package names are preserved. See the <a href="https://r-spatial.github.io/link2GI/articles/link2GI5.html">executable project lifecycle</a>.</p>
 <p>For live GRASS regression tests, install <code>rgrass</code> and set <code>LINK2GI_TEST_GRASS=true</code>. Set <code>LINK2GI_RUN_GRASS_EXAMPLES=true</code> to execute the small local vector round trip in the function help and GRASS article. GRASS raster files are read before their EPSG code is inferred; an explicit EPSG value has priority. Import and export preserve the same GRASS vector map name.</p>
 <p>Explicit <code>linkGDAL(bin_GDAL=...)</code> paths take precedence over discovery. GDAL and SAGA candidates are validated before selection, and their numeric versions control automatic selection. Invalid selections leave the environment unchanged. Project helper errors stop startup and identify the failing script; canonical <code>src</code>, <code>functions</code>, and <code>configs</code> aliases remain stable with additional folders.</p>
+<p>Release-check commands and the CI matrix are documented in <code>CRAN-TESTS.md</code> in the source checkout. Start with <code>Rscript --vanilla tools/check-cran.R --preflight</code>.</p>
 </div>
 </div>
 </div>

@@ -13,3 +13,5 @@ inst/doc
 *.Rcheck/
 /link2GI_*.tar.gz
 /otb_tutorial_out/
+/.cran-check/
+/CRAN-SUBMISSION

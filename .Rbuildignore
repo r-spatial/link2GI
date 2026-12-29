@@ -11,4 +11,7 @@
 ^vignettes/.*[.](html|md|R)$
 ^[^/]*[.]Rcheck$
 ^link2GI_.*[.]tar[.]gz$
-
+^[.]cran-check$
+^cran-comments[.]md$
+^CRAN-SUBMISSION$
+^CRAN-TESTS[.]md$

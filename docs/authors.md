@@ -12,13 +12,13 @@ Source:
 [`DESCRIPTION`](https://github.com/r-spatial/link2GI/blob/HEAD/DESCRIPTION)
 
 Reudenbach C (2026). *link2GI: Linking Geographic Information Systems,
-Remote Sensing and Other Command Line Tools*. R package version 0.7-4,
+Remote Sensing and Other Command Line Tools*. R package version 0.7-5,
 <https://github.com/r-spatial/link2GI/>.
 
     @Manual{,
       title = {link2GI: Linking Geographic Information Systems, Remote Sensing and Other Command Line Tools},
       author = {Chris Reudenbach},
       year = {2026},
-      note = {R package version 0.7-4},
+      note = {R package version 0.7-5},
       url = {https://github.com/r-spatial/link2GI/},
     }

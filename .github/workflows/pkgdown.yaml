@@ -1,0 +1,87 @@
+# Build with r-lib/actions and publish the resulting artifact through GitHub Pages.
+name: pkgdown
+
+"on":
+  push:
+    branches: [master]
+    paths-ignore: ["docs/**"]
+  pull_request:
+    branches: [master]
+    paths-ignore: ["docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pkgdown-${{ github.event.pull_request.number || 'pages' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: read
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      OTB_ROOT: ${{ runner.temp }}/otb
+      PKGDOWN_DEST: ${{ runner.temp }}/pkgdown-site
+    steps:
+      - uses: actions/checkout@v6
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install GIS tools for executable examples
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gdal-bin grass-core libgl1 libglu1-mesa libopengl0
+          mkdir -p "$OTB_ROOT"
+          curl --fail --location --retry 3 https://www.orfeo-toolbox.org/packages/OTB-9.1.1-Linux.tar.gz --output "$RUNNER_TEMP/otb.tar.gz"
+          tar -xzf "$RUNNER_TEMP/otb.tar.gz" -C "$OTB_ROOT"
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgdown, local::.
+          needs: website
+      - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: actions/configure-pages@v5
+      - name: Build pkgdown site
+        shell: Rscript {0}
+        run: |
+          launchers <- list.files(Sys.getenv("OTB_ROOT"), recursive = TRUE,
+                                  full.names = TRUE,
+                                  pattern = "^otbApplicationLauncherCommandLine$")
+          stopifnot(length(launchers) == 1L)
+          gdal <- unname(Sys.which("gdalinfo"))
+          stopifnot(nzchar(gdal), nzchar(Sys.which("grass")),
+                    requireNamespace("rgrass", quietly = TRUE))
+          Sys.setenv(LINK2GI_OTB_BIN = dirname(launchers),
+                     LINK2GI_GDAL_BIN = dirname(gdal),
+                     LINK2GI_RUN_GRASS_EXAMPLES = "true")
+          pkgdown::build_site_github_pages(
+            new_process = FALSE, install = FALSE,
+            dest_dir = Sys.getenv("PKGDOWN_DEST"),
+            override = list(news = list(cran_dates = FALSE))
+          )
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ env.PKGDOWN_DEST }}
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4

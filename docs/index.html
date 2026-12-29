@@ -71,16 +71,20 @@
 <div class="section level2">
 <h2 id="linking-geographic-information-systems-remote-sensing-and-other-command-line-tools-">Linking Geographic Information Systems, Remote Sensing and Other Command Line Tools <img src="reference/figures/logo.png" align="right" alt="hexsticker link2GI" width="350"><a class="anchor" aria-label="anchor" href="#linking-geographic-information-systems-remote-sensing-and-other-command-line-tools-"></a>
 </h2>
-<p><a href="https://cran.r-project.org/web/checks/check_results_link2GI.html" class="external-link"><img src="https://badges.cranchecks.info/worst/link2GI.svg" alt="cran checks"></a> <img src="https://cranlogs.r-pkg.org/badges/link2GI" alt="monthly"><img src="https://cranlogs.r-pkg.org/badges/grand-total/link2GI" alt="total"><a href="https://cran.r-project.org/package=link2GI" class="external-link"><img src="https://www.r-pkg.org/badges/version/link2GI?color=009999" alt="CRAN"></a> <a href="https://github.com/r-spatial/link2GI" class="external-link"><img src="https://img.shields.io/github/stars/r-spatial/link2GI?style=flat" alt="Stars"></a> <a href="https://www.gnu.org/licenses/gpl-3.0.html" class="external-link"><img src="https://img.shields.io/badge/license-GPL%20%28%3E=%203%29-lightgrey.svg?style=flat" alt="License"></a></p>
+<p><a href="https://github.com/r-spatial/link2GI/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/r-spatial/link2GI/actions/workflows/R-CMD-check.yaml/badge.svg?branch=master" alt="R-CMD-check"></a> <a href="https://cran.r-project.org/web/checks/check_results_link2GI.html" class="external-link"><img src="https://badges.cranchecks.info/worst/link2GI.svg" alt="cran checks"></a> <img src="https://cranlogs.r-pkg.org/badges/link2GI" alt="monthly"><img src="https://cranlogs.r-pkg.org/badges/grand-total/link2GI" alt="total"><a href="https://cran.r-project.org/package=link2GI" class="external-link"><img src="https://img.shields.io/cran/v/link2GI?color=009999" alt="CRAN"></a> <a href="https://github.com/r-spatial/link2GI" class="external-link"><img src="https://img.shields.io/github/stars/r-spatial/link2GI?style=flat" alt="Stars"></a> <a href="https://www.gnu.org/licenses/gpl-3.0.html" class="external-link"><img src="https://img.shields.io/badge/license-GPL%20%28%3E=%203%29-lightgrey.svg?style=flat" alt="License"></a></p>
 <p>Package website: <a href="https://r-spatial.github.io/link2GI/">release</a></p>
-<p><code>link2GI</code> provide some functions which make it a bit easier to connect straightforward the common open source GI software packages to the R-biotop. It supports both the use of wrapper packages and the direct API-use via system calls. It focuses on <code>Linux</code> and <code>WindowsX</code> operating systems but nevertheless it should also work with <code>OSX</code>.</p>
-<p>If you have several versions installed or if you want to use the full power of the GI software it will be a nice and helpful tool to deal with some strange behaviours and requirements. Especially helpful is the support of <code>OTB</code>, the <code>GDAL-Python</code> functions and a simple support to use any <code>SAGA</code> version via the CLI. Hopefully <code>RSAGA</code> and <code>Rsagacmd</code> will join forces in one package in the future. Anyway the current releases of <code>RSAGA</code> as well as <code>Rsagacmd</code> will work with the environment settings as provided by <code>linkSAGA</code>.</p>
+<p><code>link2GI</code> provide some functions which make it a bit easier to connect straightforward the common open source GI software packages to the R-biotop. It supports both the use of wrapper packages and the direct API-use via system calls. The package is tested on Linux, Windows and macOS (Intel).</p>
+<p>If you have several versions installed or if you want to use the full power of the GI software it will be a nice and helpful tool to deal with some strange behaviours and requirements. Especially helpful is the support of <code>OTB</code>, the <code>GDAL</code> command-line tools and linking <code>SAGA</code> installations through <code>linkSAGA</code>. Explicit installation paths and version selection help keep an existing workflow tied to the intended GIS tools.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>Install the released package from CRAN:</p>
+<p>Install the current GitHub version:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/remotes/man/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"r-spatial/link2GI"</span><span class="op">)</span></span></code></pre></div>
+<p>The version available from CRAN can be installed with:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"link2GI"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -91,18 +95,21 @@
 <div class="section level2">
 <h2 id="new-features">New Features<a class="anchor" aria-label="anchor" href="#new-features"></a>
 </h2>
+<p>The documented OTB, GDAL, GRASS and project examples are also run by the test suite. The examples in the function help and articles therefore exercise the same workflows used in existing projects.</p>
 <div class="section level3">
 <h3 id="gdal-cli-wrapper">GDAL CLI wrapper<a class="anchor" aria-label="anchor" href="#gdal-cli-wrapper"></a>
 </h3>
 <p><code>link2GI</code> now provides a minimal <code>GDAL</code> CLI wrapper for cases where system-linked <code>GDAL</code> binaries must be used deterministically, independent of what is compiled into packages like <code>sf</code> or <code>terra</code>. This is not a replacement for existing GDAL-based R tools, but a reproducibility-oriented layer that exposes the exact <code>GDAL</code> pipeline used on a given system, with explicit environment control, lightweight fingerprinting, help-driven skeletons, and optional NDJSON logging <a href="https://r-spatial.github.io/link2GI/articles/link2GI6.html">GDAL CLI for Reproducible Workflows</a>.</p>
+<p>Explicit <code>linkGDAL(bin_GDAL=...)</code> paths take precedence over discovery. Calls preserve arguments containing spaces, use the selected installation and retain the exit status and diagnostics when a process fails. The translation example checks that raster geometry and cell values are preserved and that the call is recorded in the run log.</p>
 </div>
 <div class="section level3">
 <h3 id="otb-cli-wrapper">OTB CLI wrapper<a class="anchor" aria-label="anchor" href="#otb-cli-wrapper"></a>
 </h3>
-<p>The OTB helpers discover application names, parse one application’s help, and build editable command lists. The parser-based workflow shares metadata across Linux, macOS and Windows. Windows calls load the OTB environment in a PowerShell child process; native Windows tests are included and need to be run on Windows.</p>
+<p>The OTB helpers discover application names, parse one application’s help, and build editable command lists. Required parameters, default values and nested choices are handled consistently by the parser and command builder. Missing required values and explicitly supplied inactive parameters are reported before execution; automatically inserted defaults from inactive branches are omitted.</p>
+<p>Both the parser-based workflow and legacy command lists from <code><a href="reference/parseOTBFunction.html">parseOTBFunction()</a></code> are supported. The documented four-band PCA and edge extraction workflows run with OTB 9.1.1 and 10.0.0 on Linux and Windows. Windows calls load the OTB environment in a PowerShell child process, preserving native arguments without changing the calling R session’s environment.</p>
 <p>This command preview runs without installed OTB:</p>
 <!-- example: otb-preview -->
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># A command preview needs no installed OTB. This descriptor is for previews only.</span></span>
 <span><span class="va">otb_preview</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  exist <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -120,7 +127,14 @@
 <!-- /example: otb-preview -->
 <p>For execution, set <code>LINK2GI_OTB_BIN</code> to your OTB bin directory and follow the <a href="https://r-spatial.github.io/link2GI/articles/link2GI4.html">complete four-band PCA and legacy examples</a>. <code><a href="reference/parseOTBAlgorithms.html">parseOTBAlgorithms()</a></code> lists applications; <code><a href="reference/otb_api.html">otb_capabilities()</a></code> requires one application name. <code><a href="reference/runOTB.html">runOTB()</a></code> returns a raster or output paths and raises an error with diagnostics for failed processes. The examples are shared between the function help, articles, and integration tests.</p>
 <p>For the GDAL example, set <code>LINK2GI_GDAL_BIN</code> to a directory containing <code>gdalinfo</code> and <code>gdal_translate</code>. <a href="https://r-spatial.github.io/link2GI/articles/link2GI6.html">The GDAL article</a> shows a complete translation, help inspection, fingerprint, and run log.</p>
-<p>To run the examples against local binaries during testing, set <code>LINK2GI_TEST_OTB_BIN</code> and <code>LINK2GI_TEST_GDAL_BIN</code> before running <code><a href="https://testthat.r-lib.org/reference/test_package.html" class="external-link">testthat::test_local()</a></code>. Tests also check the unconfigured examples offline.</p>
+<p>To run the examples against local binaries during testing, set <code>LINK2GI_TEST_OTB_BIN</code> and <code>LINK2GI_TEST_GDAL_BIN</code> before running <code><a href="https://rdrr.io/pkg/testthat/man/test_package.html" class="external-link">testthat::test_local()</a></code>. Tests also check the unconfigured examples offline.</p>
+</div>
+<div class="section level3">
+<h3 id="grass-and-saga-linking">GRASS and SAGA linking<a class="anchor" aria-label="anchor" href="#grass-and-saga-linking"></a>
+</h3>
+<p>GRASS locations created from raster files retain the inferred projection; an explicit EPSG value has priority. Vector import and export use the same normalized GRASS map name. The small local vector example checks that the returned <code>sf</code> object retains its CRS, coordinates and attributes.</p>
+<p>SAGA executables are validated before selection. Automatic selection compares numeric versions, and invalid selections leave the environment unchanged. The live GRASS round trip and SAGA linking are tested on Linux.</p>
+<p>For live GRASS regression tests, install <code>rgrass</code> and set <code>LINK2GI_TEST_GRASS=true</code>. Set <code>LINK2GI_RUN_GRASS_EXAMPLES=true</code> to execute the vector round trip in the function help and GRASS article.</p>
 </div>
 <div class="section level3">
 <h3 id="lightweight-framework-for-reproducible-projects">Lightweight framework for reproducible projects<a class="anchor" aria-label="anchor" href="#lightweight-framework-for-reproducible-projects"></a>
@@ -131,9 +145,9 @@ It creates a clear folder structure, initial scripts, configuration templates, a
 <p>For details, see the article <a href="https://r-spatial.github.io/link2GI/articles/link2GI5.html">Reproducible Projects</a>.</p>
 <p>In RStudio, a new project can be created via<br><strong><em>File → New Project → New Directory → Create Project Structure (link2GI)</em></strong>.</p>
 <p>The <code>base</code> project preset needs only link2GI, yaml and rprojroot. Git, renv and opening RStudio are opt-in. The optional renv and rstudioapi packages are checked when requested. Preset library references are expanded before loading, and additional package names are preserved. See the <a href="https://r-spatial.github.io/link2GI/articles/link2GI5.html">executable project lifecycle</a>.</p>
-<p>For live GRASS regression tests, install <code>rgrass</code> and set <code>LINK2GI_TEST_GRASS=true</code>. Set <code>LINK2GI_RUN_GRASS_EXAMPLES=true</code> to execute the small local vector round trip in the function help and GRASS article. GRASS raster files are read before their EPSG code is inferred; an explicit EPSG value has priority. Import and export preserve the same GRASS vector map name.</p>
-<p>Explicit <code>linkGDAL(bin_GDAL=...)</code> paths take precedence over discovery. GDAL and SAGA candidates are validated before selection, and their numeric versions control automatic selection. Invalid selections leave the environment unchanged. Project helper errors stop startup and identify the failing script; canonical <code>src</code>, <code>functions</code>, and <code>configs</code> aliases remain stable with additional folders.</p>
+<p>Project paths remain consistent through symbolic links and Windows short paths. The canonical <code>src</code>, <code>functions</code>, and <code>configs</code> aliases remain stable with additional folders. Generated projects are tested from creation through startup and phase configuration. A failing helper stops startup and identifies the script that needs attention.</p>
 <p>Release-check commands and the CI matrix are documented in <code>CRAN-TESTS.md</code> in the source checkout. Start with <code>Rscript --vanilla tools/check-cran.R --preflight</code>.</p>
+<p>The package website is built and published by GitHub Actions after pushes to <code>master</code>. Changes to the README, function help and articles are included automatically.</p>
 </div>
 </div>
 </div>

@@ -2,9 +2,10 @@
 
 ## Linking Geographic Information Systems, Remote Sensing and Other Command Line Tools ![hexsticker link2GI](reference/figures/logo.png)
 
+[![R-CMD-check](https://github.com/r-spatial/link2GI/actions/workflows/R-CMD-check.yaml/badge.svg?branch=master)](https://github.com/r-spatial/link2GI/actions/workflows/R-CMD-check.yaml)
 [![cran
 checks](https://badges.cranchecks.info/worst/link2GI.svg)](https://cran.r-project.org/web/checks/check_results_link2GI.html)
-![monthly](https://cranlogs.r-pkg.org/badges/link2GI)![total](https://cranlogs.r-pkg.org/badges/grand-total/link2GI)[![CRAN](https://www.r-pkg.org/badges/version/link2GI?color=009999)](https://cran.r-project.org/package=link2GI)
+![monthly](https://cranlogs.r-pkg.org/badges/link2GI)![total](https://cranlogs.r-pkg.org/badges/grand-total/link2GI)[![CRAN](https://img.shields.io/cran/v/link2GI?color=009999)](https://cran.r-project.org/package=link2GI)
 [![Stars](https://img.shields.io/github/stars/r-spatial/link2GI?style=flat)](https://github.com/r-spatial/link2GI)
 [![License](https://img.shields.io/badge/license-GPL%20%28%3E=%203%29-lightgrey.svg?style=flat)](https://www.gnu.org/licenses/gpl-3.0.html)
 
@@ -13,21 +14,27 @@ Package website: [release](https://r-spatial.github.io/link2GI/)
 `link2GI` provide some functions which make it a bit easier to connect
 straightforward the common open source GI software packages to the
 R-biotop. It supports both the use of wrapper packages and the direct
-API-use via system calls. It focuses on `Linux` and `WindowsX` operating
-systems but nevertheless it should also work with `OSX`.
+API-use via system calls. The package is tested on Linux, Windows and
+macOS (Intel).
 
 If you have several versions installed or if you want to use the full
 power of the GI software it will be a nice and helpful tool to deal with
 some strange behaviours and requirements. Especially helpful is the
-support of `OTB`, the `GDAL-Python` functions and a simple support to
-use any `SAGA` version via the CLI. Hopefully `RSAGA` and `Rsagacmd`
-will join forces in one package in the future. Anyway the current
-releases of `RSAGA` as well as `Rsagacmd` will work with the environment
-settings as provided by `linkSAGA`.
+support of `OTB`, the `GDAL` command-line tools and linking `SAGA`
+installations through `linkSAGA`. Explicit installation paths and
+version selection help keep an existing workflow tied to the intended
+GIS tools.
 
 ## Installation
 
-Install the released package from CRAN:
+Install the current GitHub version:
+
+``` r
+# install.packages("remotes")
+remotes::install_github("r-spatial/link2GI")
+```
+
+The version available from CRAN can be installed with:
 
 ``` r
 install.packages("link2GI")
@@ -44,6 +51,10 @@ Software](https://r-spatial.github.io/link2GI/articles/link2GI7.html).
 
 ## New Features
 
+The documented OTB, GDAL, GRASS and project examples are also run by the
+test suite. The examples in the function help and articles therefore
+exercise the same workflows used in existing projects.
+
 ### GDAL CLI wrapper
 
 `link2GI` now provides a minimal `GDAL` CLI wrapper for cases where
@@ -56,13 +67,27 @@ fingerprinting, help-driven skeletons, and optional NDJSON logging [GDAL
 CLI for Reproducible
 Workflows](https://r-spatial.github.io/link2GI/articles/link2GI6.html).
 
+Explicit `linkGDAL(bin_GDAL=...)` paths take precedence over discovery.
+Calls preserve arguments containing spaces, use the selected
+installation and retain the exit status and diagnostics when a process
+fails. The translation example checks that raster geometry and cell
+values are preserved and that the call is recorded in the run log.
+
 ### OTB CLI wrapper
 
 The OTB helpers discover application names, parse one application’s
-help, and build editable command lists. The parser-based workflow shares
-metadata across Linux, macOS and Windows. Windows calls load the OTB
-environment in a PowerShell child process; native Windows tests are
-included and need to be run on Windows.
+help, and build editable command lists. Required parameters, default
+values and nested choices are handled consistently by the parser and
+command builder. Missing required values and explicitly supplied
+inactive parameters are reported before execution; automatically
+inserted defaults from inactive branches are omitted.
+
+Both the parser-based workflow and legacy command lists from
+[`parseOTBFunction()`](https://r-spatial.github.io/link2GI/reference/parseOTBFunction.md)
+are supported. The documented four-band PCA and edge extraction
+workflows run with OTB 9.1.1 and 10.0.0 on Linux and Windows. Windows
+calls load the OTB environment in a PowerShell child process, preserving
+native arguments without changing the calling R session’s environment.
 
 This command preview runs without installed OTB:
 
@@ -102,8 +127,25 @@ shows a complete translation, help inspection, fingerprint, and run log.
 
 To run the examples against local binaries during testing, set
 `LINK2GI_TEST_OTB_BIN` and `LINK2GI_TEST_GDAL_BIN` before running
-[`testthat::test_local()`](https://testthat.r-lib.org/reference/test_package.html).
+[`testthat::test_local()`](https://rdrr.io/pkg/testthat/man/test_package.html).
 Tests also check the unconfigured examples offline.
+
+### GRASS and SAGA linking
+
+GRASS locations created from raster files retain the inferred
+projection; an explicit EPSG value has priority. Vector import and
+export use the same normalized GRASS map name. The small local vector
+example checks that the returned `sf` object retains its CRS,
+coordinates and attributes.
+
+SAGA executables are validated before selection. Automatic selection
+compares numeric versions, and invalid selections leave the environment
+unchanged. The live GRASS round trip and SAGA linking are tested on
+Linux.
+
+For live GRASS regression tests, install `rgrass` and set
+`LINK2GI_TEST_GRASS=true`. Set `LINK2GI_RUN_GRASS_EXAMPLES=true` to
+execute the vector round trip in the function help and GRASS article.
 
 ### Lightweight framework for reproducible projects
 
@@ -134,20 +176,16 @@ expanded before loading, and additional package names are preserved. See
 the [executable project
 lifecycle](https://r-spatial.github.io/link2GI/articles/link2GI5.html).
 
-For live GRASS regression tests, install `rgrass` and set
-`LINK2GI_TEST_GRASS=true`. Set `LINK2GI_RUN_GRASS_EXAMPLES=true` to
-execute the small local vector round trip in the function help and GRASS
-article. GRASS raster files are read before their EPSG code is inferred;
-an explicit EPSG value has priority. Import and export preserve the same
-GRASS vector map name.
-
-Explicit `linkGDAL(bin_GDAL=...)` paths take precedence over discovery.
-GDAL and SAGA candidates are validated before selection, and their
-numeric versions control automatic selection. Invalid selections leave
-the environment unchanged. Project helper errors stop startup and
-identify the failing script; canonical `src`, `functions`, and `configs`
-aliases remain stable with additional folders.
+Project paths remain consistent through symbolic links and Windows short
+paths. The canonical `src`, `functions`, and `configs` aliases remain
+stable with additional folders. Generated projects are tested from
+creation through startup and phase configuration. A failing helper stops
+startup and identifies the script that needs attention.
 
 Release-check commands and the CI matrix are documented in
 `CRAN-TESTS.md` in the source checkout. Start with
 `Rscript --vanilla tools/check-cran.R --preflight`.
+
+The package website is built and published by GitHub Actions after
+pushes to `master`. Changes to the README, function help and articles
+are included automatically.

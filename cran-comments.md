@@ -7,12 +7,12 @@ handling and project setup. Examples and regression tests were updated.
 
 Local: Linux x86_64, R 4.6.2; OTB 9.1.1, GDAL 3.8.4, GRASS 8.3.2 and SAGA 9.3.1.
 GitHub Actions results for the current candidate (Linux release/devel, Windows,
-macOS and OTB 10.0.0) must be collected after pushing the project-path fix.
+macOS 26 Intel and OTB 10.0.0) must be collected after pushing the Windows fixes.
 
 ## R CMD check results
 
 Local `R CMD check --as-cran`, including the PDF manual and all four live GIS
-integrations: 0 errors, 0 warnings, 4 NOTES. Tests: 777 assertions passed,
+integrations: 0 errors, 0 warnings, 4 NOTES. Tests: 798 assertions passed,
 0 failures, 0 warnings, 2 Windows-only skips. Examples and vignette rebuilds pass.
 The complete check also passes with a symlinked temporary directory, including
 project creation, canonical bootstrap aliases and the generated project startup.

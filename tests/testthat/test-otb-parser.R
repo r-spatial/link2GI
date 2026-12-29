@@ -92,7 +92,7 @@ test_that("unknown choice branches are excluded until a parent is selected", {
   cmd$mode <- "a"
   expect_error(runOTB(cmd, gili), "Missing required.*mode.a.output")
   cmd$mode <- "b"
-  expect_match(runOTB(cmd, gili, retCommand = TRUE), "-mode b", fixed = TRUE)
+  expect_match(readable_otb_preview(runOTB(cmd, gili, retCommand = TRUE)), "-mode b", fixed = TRUE)
 })
 
 test_that("output setters retain the spec and validate before creating directories", {

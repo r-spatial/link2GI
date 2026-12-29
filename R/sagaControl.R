@@ -82,7 +82,7 @@ findSAGA <- function(searchLocation = "default",
     if (identical(searchLocation, "default") || is.null(searchLocation)) {
       searchLocation <- "C:/"
     } else {
-      searchLocation <- normalizePath(searchLocation, winslash = "/", mustWork = FALSE)
+      searchLocation <- gsub("\\", "/", searchLocation, fixed = TRUE)
     }
     
     # Windows guard: needs drive letter
@@ -90,6 +90,7 @@ findSAGA <- function(searchLocation = "default",
       if (!quiet) message("Windows requires searchLocation with drive letter, e.g. 'C:/'")
       return(FALSE)
     }
+    searchLocation <- normalizePath(searchLocation, winslash = "/", mustWork = FALSE)
     
     return(searchSAGAW(DL = searchLocation, quiet = quiet))
   }

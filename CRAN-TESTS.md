@@ -30,9 +30,11 @@ them. `--otb-root` finds the launcher in an extracted OTB distribution. A subset
 is possible, for example `--integration=otb`. Requested missing tools stop the
 check instead of silently skipping the integration tests.
 
-CI checks R release on Linux, Windows and macOS, plus R devel on Linux. Separate
+CI checks R release on Linux, Windows and macOS 26 Intel, plus R devel on Linux. Separate
 integration jobs use official OTB 9.1.1 and 10.0.0 binaries on Linux and Windows;
 the Linux 9.1.1 job also runs the GDAL, GRASS and SAGA tests. macOS currently runs the fixture checks.
+The explicit Intel runner avoids the ARM capacity shortage reported for the
+previous macOS job; see the [supported GitHub runner labels](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job).
 
 Before submission: collect successful platform results, run an online incoming
 check and the manual check, review reverse dependencies, and finalize

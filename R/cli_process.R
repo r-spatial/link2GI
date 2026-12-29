@@ -69,9 +69,16 @@
   err_file <- tempfile("link2gi-stderr-")
   on.exit(unlink(c(out_file, err_file)), add = TRUE)
   launch_error <- NULL
+  launch_warnings <- character()
   status <- tryCatch(
-    suppressWarnings(system2(command, args = .cli_quote(args), env = env_vec,
-                             stdout = out_file, stderr = err_file, timeout = timeout)),
+    withCallingHandlers(
+      system2(command, args = .cli_quote(args), env = env_vec,
+              stdout = out_file, stderr = err_file, timeout = timeout),
+      warning = function(w) {
+        launch_warnings <<- c(launch_warnings, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    ),
     error = function(e) {
       launch_error <<- conditionMessage(e)
       127L
@@ -82,6 +89,9 @@
   }
   out <- read_output(out_file)
   err <- c(read_output(err_file), launch_error)
+  if (status != 0L && !length(err)) {
+    err <- if (length(launch_warnings)) launch_warnings else paste0("Process exited with status ", status, ": ", command)
+  }
   if (isTRUE(echo_output)) {
     if (length(out)) writeLines(out)
     if (length(err)) writeLines(err, con = stderr())

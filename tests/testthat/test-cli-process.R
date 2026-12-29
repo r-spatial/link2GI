@@ -44,3 +44,19 @@ test_that("process launch failures retain a diagnostic", {
   expect_true(length(result$stderr) > 0L)
   expect_error(link2GI:::.cli_stop_status(result, "Probe"), class = "link2gi_process_error")
 })
+
+test_that("silent nonzero process statuses preserve launch warnings or add context", {
+  run <- link2GI:::.cli_run
+  environment(run) <- list2env(list(system2 = function(...) {
+    warning("Windows process could not be started")
+    127L
+  }), parent = environment(run))
+  expect_no_warning(result <- run("missing-probe"))
+  expect_identical(result$status, 127L)
+  expect_identical(result$stderr, "Windows process could not be started")
+
+  environment(run)$system2 <- function(...) 7L
+  result <- run("silent-probe")
+  expect_identical(result$status, 7L)
+  expect_match(result$stderr, "status 7: silent-probe", fixed = TRUE)
+})

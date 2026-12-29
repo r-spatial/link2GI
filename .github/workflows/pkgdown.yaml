@@ -28,6 +28,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: r-lib/actions/setup-pandoc@v2
+        with:
+          pandoc-version: '3.8.3'
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: release
@@ -54,6 +56,10 @@ jobs:
           PKGDOWN_DEST: ${{ runner.temp }}/pkgdown-site
         shell: Rscript {0}
         run: |
+          pandoc_info <- rmarkdown::find_pandoc()
+          stopifnot(length(pandoc_info$dir) == 1L)
+          Sys.setenv(RSTUDIO_PANDOC = pandoc_info$dir)
+          message("Pandoc ", pandoc_info$version, " from ", pandoc_info$dir)
           launchers <- list.files(Sys.getenv("OTB_ROOT"), recursive = TRUE,
                                   full.names = TRUE,
                                   pattern = "^otbApplicationLauncherCommandLine$")

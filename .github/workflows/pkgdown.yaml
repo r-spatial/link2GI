@@ -25,8 +25,6 @@ jobs:
       pages: read
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      OTB_ROOT: ${{ runner.temp }}/otb
-      PKGDOWN_DEST: ${{ runner.temp }}/pkgdown-site
     steps:
       - uses: actions/checkout@v6
       - uses: r-lib/actions/setup-pandoc@v2
@@ -35,6 +33,8 @@ jobs:
           r-version: release
           use-public-rspm: true
       - name: Install GIS tools for executable examples
+        env:
+          OTB_ROOT: ${{ runner.temp }}/otb
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gdal-bin grass-core libgl1 libglu1-mesa libopengl0
@@ -49,6 +49,9 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: actions/configure-pages@v5
       - name: Build pkgdown site
+        env:
+          OTB_ROOT: ${{ runner.temp }}/otb
+          PKGDOWN_DEST: ${{ runner.temp }}/pkgdown-site
         shell: Rscript {0}
         run: |
           launchers <- list.files(Sys.getenv("OTB_ROOT"), recursive = TRUE,
@@ -69,7 +72,7 @@ jobs:
       - name: Upload website
         uses: actions/upload-pages-artifact@v4
         with:
-          path: ${{ env.PKGDOWN_DEST }}
+          path: ${{ runner.temp }}/pkgdown-site
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'

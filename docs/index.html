@@ -120,7 +120,7 @@
 <!-- /example: otb-preview -->
 <p>For execution, set <code>LINK2GI_OTB_BIN</code> to your OTB bin directory and follow the <a href="https://r-spatial.github.io/link2GI/articles/link2GI4.html">complete four-band PCA and legacy examples</a>. <code><a href="reference/parseOTBAlgorithms.html">parseOTBAlgorithms()</a></code> lists applications; <code><a href="reference/otb_api.html">otb_capabilities()</a></code> requires one application name. <code><a href="reference/runOTB.html">runOTB()</a></code> returns a raster or output paths and raises an error with diagnostics for failed processes. The examples are shared between the function help, articles, and integration tests.</p>
 <p>For the GDAL example, set <code>LINK2GI_GDAL_BIN</code> to a directory containing <code>gdalinfo</code> and <code>gdal_translate</code>. <a href="https://r-spatial.github.io/link2GI/articles/link2GI6.html">The GDAL article</a> shows a complete translation, help inspection, fingerprint, and run log.</p>
-<p>To run the examples against local binaries during testing, set <code>LINK2GI_TEST_OTB_BIN</code> and <code>LINK2GI_TEST_GDAL_BIN</code> before running <code><a href="https://rdrr.io/pkg/testthat/man/test_package.html" class="external-link">testthat::test_local()</a></code>. Tests also check the unconfigured examples offline.</p>
+<p>To run the examples against local binaries during testing, set <code>LINK2GI_TEST_OTB_BIN</code> and <code>LINK2GI_TEST_GDAL_BIN</code> before running <code><a href="https://testthat.r-lib.org/reference/test_package.html" class="external-link">testthat::test_local()</a></code>. Tests also check the unconfigured examples offline.</p>
 </div>
 <div class="section level3">
 <h3 id="lightweight-framework-for-reproducible-projects">Lightweight framework for reproducible projects<a class="anchor" aria-label="anchor" href="#lightweight-framework-for-reproducible-projects"></a>
@@ -169,10 +169,6 @@ It creates a clear folder structure, initial scripts, configuration templates, a
 <li><a href="authors.html">More about authors...</a></li>
 </ul>
 </div>
-
-
-
-
 
 
 

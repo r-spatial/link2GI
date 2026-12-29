@@ -232,7 +232,7 @@ stores a pixel-typed output as `c(path, pixel_type)`. Consequently, use
 
 `runOTB(..., retRaster=TRUE)` returns the first detectable raster output
 as a
-[`terra::SpatRaster`](https://rdrr.io/pkg/terra/man/SpatRaster-class.html).
+[`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html).
 With `retRaster=FALSE`, it returns output paths. Applications without
 detectable output paths return an invisible status code. A nonzero
 process exit raises `link2gi_process_error` with `status`, `stdout`,

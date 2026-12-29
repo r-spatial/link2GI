@@ -102,7 +102,7 @@ shows a complete translation, help inspection, fingerprint, and run log.
 
 To run the examples against local binaries during testing, set
 `LINK2GI_TEST_OTB_BIN` and `LINK2GI_TEST_GDAL_BIN` before running
-[`testthat::test_local()`](https://rdrr.io/pkg/testthat/man/test_package.html).
+[`testthat::test_local()`](https://testthat.r-lib.org/reference/test_package.html).
 Tests also check the unconfigured examples offline.
 
 ### Lightweight framework for reproducible projects

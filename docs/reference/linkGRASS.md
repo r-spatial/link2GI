@@ -107,8 +107,8 @@ by explicitly calling \`g.proj\` before region initialization.
 
 ## See also
 
-[`initGRASS`](https://rdrr.io/pkg/rgrass/man/initGRASS.html),
-[`execGRASS`](https://rdrr.io/pkg/rgrass/man/execGRASS.html)
+[`initGRASS`](https://osgeo.github.io/rgrass/reference/initGRASS.html),
+[`execGRASS`](https://osgeo.github.io/rgrass/reference/execGRASS.html)
 
 ## Author
 

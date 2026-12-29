@@ -6,8 +6,10 @@ handling and project setup. Examples and regression tests were updated.
 ## Test environments
 
 Local: Linux x86_64, R 4.6.2; OTB 9.1.1, GDAL 3.8.4, GRASS 8.3.2 and SAGA 9.3.1.
-GitHub Actions results for the current candidate (Linux release/devel, Windows,
-macOS 26 Intel and OTB 10.0.0) must be collected after pushing the Windows fixes.
+GitHub Actions on 2026-12-29, commit 4f3c675: all eight jobs passed, covering
+Linux release/devel, Windows release, macOS 26 Intel release, and OTB 9.1.1/10.0.0
+on Linux and Windows. The Linux OTB 9.1.1 job also checks GDAL, GRASS and SAGA.
+Run: https://github.com/r-spatial/link2GI/actions/runs/52495729173
 
 ## R CMD check results
 
@@ -17,9 +19,12 @@ integrations: 0 errors, 0 warnings, 4 NOTES. Tests: 798 assertions passed,
 The complete check also passes with a symlinked temporary directory, including
 project creation, canonical bootstrap aliases and the generated project startup.
 
-Draft: online incoming checks remain pending because the local test environment
-cannot reach CRAN. Finalize the platform and reverse-dependency results before
-using this report for submission.
+The successful CI online integration check reports 0 errors, 0 warnings and
+2 NOTES: the explicit global assignment below, and HTTP 502 from the OSGeo4W
+Trac URL. The installation article now links to the reachable official OSGeo
+project page. Recheck that documentation-only change online before submission.
+
+Draft: reverse-dependency results and final submission checks remain pending.
 
 The local manual check builds the PDF successfully. The remaining NOTES are:
 

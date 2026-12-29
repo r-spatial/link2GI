@@ -29,7 +29,8 @@ breadth of CLI tools or consistent environment setup.
 OSGeo4W installers:
 
 - <https://www.qgis.org/download/>
-- <https://trac.osgeo.org/osgeo4w/>
+- [OSGeo4W project and installation
+  information](https://www.osgeo.org/projects/osgeo4w/)
 
 #### Express installation (minimal)
 

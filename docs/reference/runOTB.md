@@ -36,7 +36,7 @@ runOTB(
 - retRaster:
 
   Logical. If `TRUE`, return a
-  [`terra::SpatRaster`](https://rdrr.io/pkg/terra/man/SpatRaster-class.html)
+  [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
   for the primary raster output (when detectable). If `FALSE`, return
   the output path(s). When no output is detectable, return an invisible
   status code. On Windows, both runners use the same child-process
@@ -59,7 +59,7 @@ runOTB(
 
 Depending on `retCommand` / `retRaster`, returns either a command
 string, a
-[`terra::SpatRaster`](https://rdrr.io/pkg/terra/man/SpatRaster-class.html),
+[`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html),
 or a character vector/status describing the produced output.
 
 ## Details

@@ -101,7 +101,7 @@ if (nzchar(gdal_bin)) {
 
 The workflow creates a GeoTIFF with a filename containing spaces and
 reads it back as a
-[`terra::SpatRaster`](https://rdrr.io/pkg/terra/man/SpatRaster-class.html).
+[`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html).
 Inputs, outputs, help cache, and logs use the package example data or a
 temporary directory; no download is required.
 

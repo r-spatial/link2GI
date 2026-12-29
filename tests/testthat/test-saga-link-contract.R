@@ -1,0 +1,22 @@
+test_that("SAGA validates candidates before changing the environment", {
+  td <- withr::local_tempdir()
+  withr::local_envvar(c(PATH = Sys.getenv("PATH"), SAGA_MLB = "previous"))
+  before <- Sys.getenv(c("PATH", "SAGA_MLB"))
+  missing <- data.frame(binDir = file.path(td, "absent"))
+  expect_false(linkSAGA(default_SAGA = missing)$exist)
+  expect_identical(Sys.getenv(names(before)), before)
+})
+
+test_that("SAGA selects numeric versions and rejects invalid row selections", {
+  td <- withr::local_tempdir()
+  newest <- make_review_cli(file.path(td, "SAGA-10"), "saga_cmd", "10.0.0")
+  oldest <- make_review_cli(file.path(td, "SAGA-9"), "saga_cmd", "9.0.0")
+  table <- data.frame(binDir = c(newest, oldest), version = c("10.0.0", "9.0.0"))
+  withr::local_envvar(c(PATH = Sys.getenv("PATH"), SAGA_MLB = NA_character_))
+  expect_identical(linkSAGA(default_SAGA = table)$sagaPath, normalizePath(newest, winslash = "/"))
+  expect_identical(linkSAGA(default_SAGA = table, ver_select = 2)$sagaPath, normalizePath(oldest, winslash = "/"))
+  before <- Sys.getenv(c("PATH", "SAGA_MLB"), unset = NA_character_)
+  expect_error(linkSAGA(default_SAGA = table, ver_select = 99), "row index")
+  expect_error(linkSAGA(default_SAGA = table, ver_select = 1.5), "row index")
+  expect_identical(Sys.getenv(names(before), unset = NA_character_), before)
+})

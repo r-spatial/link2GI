@@ -1,0 +1,47 @@
+
+This is the HomologousPointsExtraction application, version 9.1.1
+
+Compute homologous points between images using keypoints
+Tags: Feature Extraction
+
+This application computes homologous points between images using keypoints.  SIFT or SURF keypoints can be used and the band on which keypoints are computed can be set independently for both images. The application offers two modes: the first is the full mode where keypoints are extracted from the full extent of both images (please note that in this mode large image file are not supported). The second mode, called geobins, allows one to set-up spatial binning to get fewer points spread across the entire image. In this mode, the corresponding spatial bin in the second image is estimated using geographical transform or sensor modelling, and is padded according to the user defined precision. Last, in both modes the application can filter matches whose colocalisation in first image exceed this precision. The elevation parameters are to deal more precisely with sensor modelling in case of sensor geometry data. The outvector option allows creating a vector file with segments corresponding to the localisation error between the matches. It can be useful to assess the precision of a registration for instance. The vector file is always reprojected to EPSG:4326 so that it can be displayed in a GIS. This is done via reprojection or by applying the image sensor models.
+
+Parameters:
+MISSING -in1                   <string>         Input Image 1  (mandatory)
+        -band1                 <int32>          Input band 1  (mandatory, default value is 1)
+MISSING -in2                   <string>         Input Image 2  (mandatory)
+        -band2                 <int32>          Input band 2  (mandatory, default value is 1)
+MISSING -out                   <string>         Output file with tie points  (mandatory)
+        -outvector             <string>         Output vector file with tie points  (optional, off by default)
+        -algorithm             <string>         Keypoints detection algorithm [surf/sift] (mandatory, default value is surf)
+        -threshold             <float>          Distance threshold for matching  (mandatory, default value is 0.6)
+        -backmatching          <boolean>        Use back-matching to filter matches  (mandatory, default value is false)
+        -mode                  <string>         Keypoints search mode [full/geobins] (mandatory, default value is full)
+        -mode.geobins.binsize  <int32>          Size of bin  (mandatory, default value is 256)
+        -mode.geobins.binsizey <int32>          Size of bin (y direction)  (optional, off by default)
+        -mode.geobins.binstep  <int32>          Steps between bins  (mandatory, default value is 256)
+        -mode.geobins.binstepy <int32>          Steps between bins (y direction)  (optional, off by default)
+        -mode.geobins.margin   <int32>          Margin from image border to start/end bins (in pixels)  (mandatory, default value is 10)
+        -precision             <float>          Estimated precision of the colocalisation function (in pixels)  (mandatory, default value is 0)
+        -mfilter               <boolean>        Filter points according to geographical or sensor based colocalisation  (mandatory, default value is false)
+        -2wgs84                <boolean>        If enabled, points from second image will be exported in WGS84  (mandatory, default value is false)
+        -elev                  <group>          Elevation management
+        -elev.dem              <string>         DEM directory  (optional, off by default)
+        -elev.geoid            <string>         Geoid File  (optional, off by default)
+        -elev.default          <float>          Default elevation  (mandatory, default value is 0)
+        -progress              <boolean>        Report progress
+        -help                  <string list>    Display long help (empty list), or help for given parameters keys
+
+Use -help param1 [... paramN] to see detailed documentation of those parameters.
+
+Examples:
+otbcli_HomologousPointsExtraction -in1 sensor_stereo_left.tif -in2 sensor_stereo_right.tif -mode full -out homologous.txt
+
+Authors:
+OTB-Team
+
+Limitations:
+Full mode does not handle large images.
+
+See also:
+RefineSensorModel

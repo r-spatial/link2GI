@@ -23,7 +23,13 @@ folder.
 }
 \examples{
 \dontrun{
-# sourceFunctions(fcts_folder = '~/project/src/fcts')
+helpers <- tempfile("project_helpers_")
+dir.create(helpers)
+writeLines("project_helper <- function() 42", file.path(helpers, "helper.R"))
+target <- new.env()
+link2GI:::sourceFunctions(helpers, setup_script = "000_setup.R", envir = target)
+stopifnot(target$project_helper() == 42)
+unlink(helpers, recursive = TRUE)
 }
 }
 \keyword{internal}

@@ -6,7 +6,7 @@
 #'@keywords internal
 #'@examples
 #' \dontrun{
-#' # add path
+#' x <- terra::rast(nrows = 2, ncols = 2)
 #' getSpatialClass(x)
 #' }
 getSpatialClass <- function(obj) {

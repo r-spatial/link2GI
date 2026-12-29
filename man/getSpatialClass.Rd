@@ -14,7 +14,7 @@ Checks if x is a raster or sp object
 }
 \examples{
 \dontrun{
-# add path
+x <- terra::rast(nrows = 2, ncols = 2)
 getSpatialClass(x)
 }
 }

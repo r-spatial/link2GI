@@ -1,0 +1,192 @@
+---
+title: "Adapting existing link2GI workflows"
+author: "Chris Reudenbach"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Adapting existing link2GI workflows}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## What stays the same
+
+The public function names and the ordering of existing arguments are retained
+in 0.7-5. Existing OTB command lists still start with an application name,
+followed by named parameters. `parseOTBFunction()` remains available; its
+list-valued `$help` is metadata and is not sent to OTB.
+
+This does not make every previous behavior identical. In particular, scripts
+that inspect process return codes, parse command strings, select installations
+automatically, or reuse saved templates should check the points below.
+
+```{r installed-version}
+packageVersion("link2GI")
+args(link2GI::runOTB)
+```
+
+## Keep the existing OTB call pattern
+
+Set `LINK2GI_OTB_BIN` to the bin directory of the installation used by the
+workflow. An explicit path avoids switching installations when another OTB
+version is added to the machine. The following example uses the same legacy
+list interface and a small raster shipped with terra.
+
+```{r migration-setup, include=FALSE, purl=FALSE}
+knitr::read_chunk(
+  system.file("examples", "otb-legacy.R", package = "link2GI", mustWork = TRUE),
+  labels = "migration-legacy"
+)
+```
+
+```{r migration-legacy}
+```
+
+See the [OTB article](https://r-spatial.github.io/link2GI/articles/link2GI4.html)
+for the command-builder interface, PCA and application introspection.
+
+## Consume outputs rather than assuming a process status
+
+Some earlier execution paths returned captured process output or a numeric
+status despite `retRaster=TRUE`. `runOTB()` now follows its output settings:
+
+| Call | Successful result |
+|:--|:--|
+| `runOTB(cmd, otb, retRaster=TRUE)` | A `terra::SpatRaster` when a raster output is detected. |
+| `runOTB(cmd, otb, retRaster=FALSE)` | Output path(s) when outputs are detected. |
+| `runOTB_isolated(cmd, otb)` | Output path(s) when outputs are detected. |
+| An application without a detected output | An invisible status code. |
+| `retCommand=TRUE` | A command string; the application is not executed. |
+
+If an old script uses `if (result == 0)`, check what that call produces before
+keeping that comparison. For a file-producing application, use the returned
+paths or raster directly. Successful processes with missing output files are
+reported as errors.
+
+```{r migration-paths}
+if (nzchar(Sys.getenv("LINK2GI_OTB_BIN"))) {
+  output_paths <- link2GI::runOTB(cmd, otb, retRaster = FALSE)
+  stopifnot(is.character(output_paths), all(file.exists(output_paths)))
+  print(file.exists(output_paths))
+}
+```
+
+## Handle failed processes explicitly
+
+A failed OTB process raises `link2gi_process_error`. It carries `status`,
+`stdout`, `stderr` and `command`; it no longer looks like a successful function
+return with a nonzero number. Adapt batch-job handling at the call site.
+This example deliberately requests an absent application to exercise the handler.
+
+```{r migration-errors}
+if (nzchar(Sys.getenv("LINK2GI_OTB_BIN"))) {
+  failure_status <- tryCatch({
+    link2GI::runOTB(list("Link2GINonexistentApp"), otb, retRaster = FALSE)
+    0L
+  }, link2gi_process_error = function(error) {
+    message("OTB failed with status ", error$status)
+    error$status
+  })
+  stopifnot(failure_status != 0L)
+}
+```
+
+`run_gdal()` retains its result list: inspect `status`, `stdout`, `stderr`,
+`call` and `meta`. Do not apply the OTB return-value rules to that interface.
+
+## Rebuild templates and inspect parameter lists
+
+Recreate stored command templates with `parseOTBFunction()` or `otb_build_cmd()`
+for the application and installation being used. Fill in the actual inputs and
+outputs, and select the intended method. Do not change only the application name
+of a template carrying another application's metadata.
+
+Required values, choices and types are validated before execution. Automatically
+inserted defaults from inactive branches are omitted. Explicit values belonging
+to an inactive branch are rejected; remove them or select the matching parent
+choice. Unfilled legacy `"mandatory"` markers must be replaced.
+
+Use `otb_args_spec()` and `otb_show()` to inspect one application. Use
+`parseOTBAlgorithms()` to list application names. A list-valued `$help` remains
+available for inspection.
+
+Keep parameter inspection on the command list. On Windows, `retCommand=TRUE`
+returns an encoded PowerShell command that preserves native arguments; scripts
+should not split that string to recover parameter values. Unix previews also
+include quoting and environment assignments.
+
+## Installation paths, project paths and libraries
+
+* Supply `bin_OTB` or `bin_GDAL` when a workflow must keep a particular
+  installation. Explicit paths take precedence over discovery; an invalid
+  explicit path does not silently select a different installation.
+* Automatic version selection compares numeric versions. A new installation
+  can therefore change the selected version. Recheck numeric row selections
+  against the current discovery table; row numbers are not permanent identifiers.
+* OTB searching is bounded by default. Supply a search root, explicit bin path
+  or a suitable `maxdepth` when using the search helpers for deeper layouts.
+  `searchOTBW()` now shares the default roots of `findOTB()` and `linkOTB()`;
+  pass `searchLocation="C:/"` to request that root explicitly.
+  `searchOTBX()` has an optional `maxdepth` argument, appended to its existing
+  arguments.
+* GRASS vector map names are normalized consistently on import and export.
+  Use the name returned by `sf2gvec()` or pass the same `obj_name` to `gvec2sf()`.
+  For manual spatial setup, pass `spatial_params=c(xmin,ymin,xmax,ymax)` and
+  `epsg` explicitly.
+* Project paths resolve existing symbolic links and Windows short paths. Compare
+  paths after normalization rather than depending on their original spelling.
+* Use `setupProj()` for an existing project. Reserve `initProj()` for a new
+  scaffold: the generator writes its template files and can overwrite an old
+  scaffold when pointed at that directory from outside the project.
+* Generated projects start through `src/main-control.R` and
+  `src/functions/000_setup.R`. Their `dirs$src`, `dirs$functions` and
+  `dirs$configs` aliases stay available when extra folders have matching basenames.
+* Declare project libraries explicitly. `appendlibs` adds packages; `dplyr` is
+  no longer an implicit addition. Preset `@libs_*` references are expanded to
+  package names. Git, renv and opening RStudio are opt-in.
+* Helper errors stop project startup and name the failing script. Only R helper
+  files are sourced; fix the reported file rather than continuing with a partial
+  setup.
+
+For OTB descriptors, read `selected_version` for the chosen version. `version`
+and `version_tbl` hold installation tables. Use `binDir` or `pathOTB` for the
+bin directory, and `otbRoot` or `rootDir` for the root. Access named fields
+rather than relying on a platform-specific list position.
+
+## Data sources in the examples
+
+The Zensus 2011 download in the GRASS article now uses the current Destatis
+archive. Its CSV is named `Zensus2011_Einwohnerzahl_100m_Gitter.csv`; the example
+reads the actual filename from the ZIP listing, so older local archives also
+work. `LINK2GI_CENSUS_ZIP_URL` can select a local copy or mirror. The processing
+steps require `x_mp_100m`, `y_mp_100m` and `Einwohner`, in EPSG:3035.
+For `rgrass::execGRASS("r.external", ...)`, pass `band=1L` as a number.
+
+## Where to find the details
+
+The function help describes each argument and return value. Start with
+`help("runOTB", package="link2GI")`, `help("run_gdal", package="link2GI")`
+or the help for the relevant linker. The articles provide complete
+[OTB](https://r-spatial.github.io/link2GI/articles/link2GI4.html),
+[GDAL](https://r-spatial.github.io/link2GI/articles/link2GI6.html),
+[GRASS](https://r-spatial.github.io/link2GI/articles/link2GI3.html) and
+[project](https://r-spatial.github.io/link2GI/articles/link2GI5.html) examples.
+
+Blocks marked `eval=FALSE`, ordinary displayed code fences and `\dontrun{}`
+examples are not all executed by a normal package or website build. Local
+checks can execute them with installed GIS tools and small matching datasets.
+That verifies the processing code, not access to an original large download or
+a Windows installation from a Linux machine. Interactive selections still need
+an interactive session when several installations are available.
+
+The local review for this update included the disabled and displayed R blocks
+and the internal help examples. The replacement census archive was downloaded
+in full; 10,000 original rows were checked through the raster and GRASS import
+steps. A small synthetic archive was also used for repeatable checks. The full
+35-million-cell processing run was not benchmarked. Windows-only installation
+examples were checked for R syntax and argument names; native execution of
+those examples requires Windows/OSGeo4W. Long-running blocks remain
+`eval=FALSE`.
+
+```{r migration-cleanup, include=FALSE}
+if (exists("edge_paths", inherits = FALSE)) unlink(edge_paths)
+```

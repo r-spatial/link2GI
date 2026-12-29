@@ -31,10 +31,12 @@ This example shows how to integrate large external datasets into GRASS.
 
 We use German 2011 census data as a real-world big data example.  
 The dataset contains over 35 million grid points with multiple attributes.
+The archive is available from the [Destatis Zensus download page](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/_inhalt.html)
+under the Zensus 2011 grid data.
 
 ```{sh eval=FALSE}
 # Download census grid data
-wget https://www.zensus2011.de/SharedDocs/Downloads/DE/Pressemitteilung/DemografischeGrunddaten/csv_Bevoelkerung_100m_Gitter.zip?__blob=publicationFile&v=3
+wget 'https://www.destatis.de/static/DE/zensus/2011_gitterdaten/Download-Tabelle_Einwohnerzahl_im_100_Meter_Gitter.zip'
 ```
 
 Key properties of the dataset:
@@ -54,19 +56,32 @@ dirs <- link2GI::createFolders(
 )
 
 # Download census data
-url <- "https://www.zensus2011.de/SharedDocs/Downloads/DE/Pressemitteilung/DemografischeGrunddaten/csv_Bevoelkerung_100m_Gitter.zip?__blob=publicationFile&v=3"
+url <- Sys.getenv(
+  "LINK2GI_CENSUS_ZIP_URL",
+  "https://www.destatis.de/static/DE/zensus/2011_gitterdaten/Download-Tabelle_Einwohnerzahl_im_100_Meter_Gitter.zip"
+)
 zipfile <- file.path(dirs$run, "testdata.zip")
 curl::curl_download(url, zipfile)
 
 # Extract CSV file
+csv_members <- grep("[.]csv$", unzip(zipfile, list = TRUE)$Name, value = TRUE)
+stopifnot(length(csv_members) == 1L)
 unzip(
   zipfile,
-  files = grep("[.]csv$", unzip(zipfile, list = TRUE)$Name, value = TRUE),
+  files = csv_members,
   exdir = dirs$run,
   junkpaths = TRUE,
   overwrite = TRUE
 )
+csv_file <- file.path(dirs$run, basename(csv_members))
 ```
+
+For a local archive or a mirror, set `LINK2GI_CENSUS_ZIP_URL` before running
+the example. Local checks can use a small archive with the same CSV columns;
+this checks the processing steps without downloading the full census dataset.
+The CSV filename is read from the archive, so a local copy with the earlier
+filename also works. The current archive contains
+`Zensus2011_Einwohnerzahl_100m_Gitter.csv`.
 
 ## Preprocessing the data
 
@@ -75,9 +90,7 @@ Each row represents one 100 m × 100 m grid cell.
 
 ```{r eval=FALSE}
 # Fast CSV import
-xyz <- data.table::fread(
-  file.path(dirs$run, "Zensus_Bevoelkerung_100m-Gitter.csv")
-)
+xyz <- data.table::fread(csv_file)
 
 head(xyz)
 ```
@@ -90,15 +103,12 @@ require(RColorBrewer)
 require(terra)
 require(mapview)
 
-# Detect coordinate and value columns
-cn <- names(xyz)
-num_cols <- cn[vapply(xyz, is.numeric, logical(1))]
-xcol <- num_cols[1]
-ycol <- num_cols[2]
-vcol <- num_cols[3]
+# Check the documented coordinate and value columns
+xyz_columns <- c("x_mp_100m", "y_mp_100m", "Einwohner")
+stopifnot(all(xyz_columns %in% names(xyz)))
 
 # Build xyz matrix
-xyz3 <- xyz[, c(xcol, ycol, vcol), with = FALSE]
+xyz3 <- xyz[, xyz_columns, with = FALSE]
 names(xyz3) <- c("x", "y", "z")
 
 # Create raster from xyz table
@@ -151,7 +161,7 @@ rgrass::execGRASS(
   flags = "o",
   input  = tif_file,
   output = "Zensus_Bevoelkerung_100m_Gitter",
-  band   = "1"
+  band   = 1L
 )
 
 # Inspect raster metadata

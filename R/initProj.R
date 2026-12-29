@@ -337,7 +337,7 @@ addGitFolders <- function(folders, git_repository = NULL, git_subfolders = NULL)
 #'
 #' @examples
 #' \dontrun{
-#' # loadLibraries(libs = C('link2GI'))
+#' link2GI:::loadLibraries(libs = c("link2GI"))
 #' }
 loadLibraries <- function(libs) {
   libs <- trimws(as.character(unlist(libs, use.names = FALSE)))
@@ -375,7 +375,13 @@ loadLibraries <- function(libs) {
 #'
 #' @examples
 #' \dontrun{
-#' # sourceFunctions(fcts_folder = '~/project/src/fcts')
+#' helpers <- tempfile("project_helpers_")
+#' dir.create(helpers)
+#' writeLines("project_helper <- function() 42", file.path(helpers, "helper.R"))
+#' target <- new.env()
+#' link2GI:::sourceFunctions(helpers, setup_script = "000_setup.R", envir = target)
+#' stopifnot(target$project_helper() == 42)
+#' unlink(helpers, recursive = TRUE)
 #' }
 sourceFunctions <- function(fcts_folder, setup_script, envir = parent.frame()) {
   files <- list.files(fcts_folder, pattern = "[.][Rr]$", full.names = TRUE, recursive = TRUE)

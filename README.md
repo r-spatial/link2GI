@@ -49,9 +49,13 @@ Software](https://r-spatial.github.io/link2GI/articles/link2GI7.html).
 
 ## New Features
 
-The documented OTB, GDAL, GRASS and project examples are also run by the test
+The shared OTB, GDAL, GRASS vector and project examples are also run by the test
 suite. The examples in the function help and articles therefore exercise the
 same workflows used in existing projects.
+
+For existing projects, the [workflow adaptation guide](https://r-spatial.github.io/link2GI/articles/link2GI8.html)
+explains return values, error handling, saved OTB commands and installation
+selection, with links to the relevant function help and articles.
 
 ### GDAL CLI wrapper
 

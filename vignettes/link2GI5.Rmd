@@ -87,3 +87,7 @@ calling environment. A helper error stops startup and includes the file name.
 With `global=TRUE`, folder variables are scalar paths; inherited R functions
 such as `raw()` do not block those exports. Existing global bindings are kept
 and reported with a warning.
+
+During CRAN package checks, global folder exports are disabled. The project
+is still created and its folder list is returned. Normal calls with
+`global=TRUE` retain their existing behavior.

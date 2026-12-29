@@ -135,7 +135,7 @@ createFolders <- function(root_folder, folders, create_folders = TRUE) {
 #' @param init_git Initialize Git when `TRUE`; disabled by default.
 #' @param init_renv Initialize renv when `TRUE`; disabled by default.
 #' @param code_subfolder Additional code directories. `src`, `src/functions`, and `src/configs` are always included.
-#' @param global Export folder variables when `TRUE`.
+#' @param global Export folder variables when `TRUE`. Suppressed during CRAN package checks; the returned path list is unaffected.
 #' @param openproject Open the generated project using rstudioapi when `TRUE`.
 #' @param newsession Open a new RStudio session; default `TRUE`.
 #' @param standard_setup One of `base`, `baseSpatial`, `advancedSpatial`, or a custom YAML preset name. `NULL` selects `base`.
@@ -228,7 +228,7 @@ initProj <- function(root_folder = ".", folders = NULL, init_git = NULL, init_re
 #' @param root_folder Project root directory.
 #' @param folders Relative subfolder paths.
 #' @param code_subfolder Relative code subdirectories.
-#' @param global Export folder variables when TRUE.
+#' @param global Export folder variables when `TRUE`. Suppressed during CRAN package checks; the returned path list is unaffected.
 #' @param libs Package names to load; NULL requests no packages unless supplied by a preset.
 #' @param setup_script Bootstrap filename excluded from sourcing, preventing recursion.
 #' @param fcts_folder Directory containing project helper functions.
@@ -275,29 +275,31 @@ setupProj <- function(root_folder = tempdir(), folders = c("data", "data/tmp"), 
     sourceFunctions(fcts_folder, setup_script, envir = parent.frame())
   return(folders)
 }
-#' Generates a variable with a certain value in the R environment
+#' Assign named values to an environment
 #'
-#' @description  Generates a variable with a certain value in the R environment.
-#'
-#' @param names  vector with the  names of the variable(s)
-#' @param values vector with values of the variable(s)
-#'
+#' Existing bindings in the target environment are preserved with a warning.
+#' Exports to the global environment are suppressed during CRAN package checks.
+#' @param names Names of the variables.
+#' @param values Values corresponding to the names.
+#' @param envir Target environment; the global environment by default.
+#' @return Invisibly returns NULL.
 #' @name makeGlobalVariable
 #' @keywords internal
-#'
 #' @examples
-#' \dontrun{
-#' # creates the global variable \\code{path_data} with the value \\code{~/data}
-#' makeGlobalVariable(names = 'path_data', values = '~/data')
-#' }
-#'
-makeGlobalVariable <- function(names, values) {
+#' target <- new.env()
+#' link2GI:::makeGlobalVariable("path_data", list("~/data"), envir = target)
+#' target$path_data
+makeGlobalVariable <- function(names, values, envir = globalenv()) {
   if (length(names) != length(values)) stop("Each global name needs one value.", call. = FALSE)
+  if (!is.environment(envir)) stop("`envir` must be an environment.", call. = FALSE)
+  checking <- nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_"))
+  not_cran <- identical(tolower(Sys.getenv("NOT_CRAN")), "true")
+  if (checking && !not_cran && identical(envir, globalenv())) return(invisible(NULL))
   for (i in seq_along(names)) {
-    if (exists(names[i], envir = .GlobalEnv, inherits = FALSE)) {
-      warning("The variable ", names[i], " already exists in .GlobalEnv", call. = FALSE)
+    if (exists(names[i], envir = envir, inherits = FALSE)) {
+      warning("The variable ", names[i], " already exists in the target environment", call. = FALSE)
     } else {
-      assign(names[i], values[[i]], envir = .GlobalEnv)
+      assign(names[i], values[[i]], envir = envir)
     }
   }
   invisible(NULL)

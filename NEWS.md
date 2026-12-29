@@ -4,6 +4,7 @@
 - Respect explicit GDAL paths and improve GDAL/SAGA discovery and version selection.
 - Correct GRASS projection handling and vector import/export names.
 - Repair project setup, canonical paths, optional dependencies and error propagation.
+- Preserve optional global folder exports; suppress them during CRAN package checks.
 - Update executable examples, documentation and regression/integration tests; remove obsolete code.
 
 ## link2GI 0.7-3

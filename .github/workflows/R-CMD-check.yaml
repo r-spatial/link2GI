@@ -22,6 +22,7 @@ jobs:
           - {os: windows-latest, r: release}
           - {os: macos-26-intel, r: release}
     env:
+      NOT_CRAN: "true"
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: "yes"
       _R_CHECK_FORCE_SUGGESTS_: "true"
@@ -67,6 +68,7 @@ jobs:
           - {os: windows-latest, tools: otb, otb: "9.1.1"}
           - {os: windows-latest, tools: otb, otb: "10.0.0"}
     env:
+      NOT_CRAN: "true"
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: "yes"
     steps:

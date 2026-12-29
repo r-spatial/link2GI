@@ -70,16 +70,58 @@ test_that("project helpers load into the caller and failures name the script", {
   expect_error(setupProj(td, folders = "data", fcts_folder = functions), "broken[.]R")
 })
 
-test_that("global paths ignore inherited names and empty sets are valid", {
+test_that("global exports retain their behavior outside CRAN checks", {
+  skip_on_cran()
   td <- withr::local_tempdir()
-  before <- if (exists("raw", .GlobalEnv, inherits = FALSE)) get("raw", .GlobalEnv) else NULL
-  if (!is.null(before)) rm("raw", envir = .GlobalEnv)
+  target <- globalenv()
+  had_raw <- exists("raw", envir = target, inherits = FALSE)
+  before <- if (had_raw) get("raw", envir = target, inherits = FALSE) else NULL
+  if (had_raw) rm("raw", envir = target)
   withr::defer({
-    if (exists("raw", .GlobalEnv, inherits = FALSE)) rm("raw", envir = .GlobalEnv)
-    if (!is.null(before)) assign("raw", before, envir = .GlobalEnv)
+    if (exists("raw", envir = target, inherits = FALSE)) rm("raw", envir = target)
+    if (had_raw) assign("raw", before, envir = target)
   })
-  expect_no_warning(setupProj(td, folders = "data/raw", global = TRUE))
-  expect_identical(get("raw", .GlobalEnv, inherits = FALSE), file.path(normalizePath(td, winslash = "/"), "data/raw"))
-  expect_warning(setupProj(td, folders = "data/raw", global = TRUE), "already exists")
-  expect_no_error(setupProj(td, folders = character(), global = TRUE))
+  contexts <- list(
+    c(`_R_CHECK_PACKAGE_NAME_` = NA_character_, NOT_CRAN = NA_character_),
+    c(`_R_CHECK_PACKAGE_NAME_` = "link2GI", NOT_CRAN = "true")
+  )
+  for (context in contexts) {
+    withr::with_envvar(context, {
+      expect_no_warning(setupProj(td, folders = "data/raw", global = TRUE))
+      expect_identical(get("raw", envir = target, inherits = FALSE),
+                       file.path(normalizePath(td, winslash = "/"), "data/raw"))
+      expect_warning(setupProj(td, folders = "data/raw", global = TRUE), "already exists")
+      expect_no_error(setupProj(td, folders = character(), global = TRUE))
+      rm("raw", envir = target)
+    })
+  }
+})
+
+test_that("CRAN checks suppress global exports and still return project paths", {
+  withr::local_envvar(c(`_R_CHECK_PACKAGE_NAME_` = "link2GI", NOT_CRAN = NA_character_))
+  td <- withr::local_tempdir()
+  before <- ls(globalenv(), all.names = TRUE)
+  dirs <- setupProj(td, folders = "data/link2gi_cran_path", global = TRUE)
+  expect_true(dir.exists(dirs$link2gi_cran_path))
+  root <- file.path(td, "project")
+  project <- initProj(root, standard_setup = "base", global = TRUE)
+  expect_true(file.exists(file.path(project$src, "main-control.R")))
+  expect_identical(ls(globalenv(), all.names = TRUE), before)
+  testthat::local_mocked_bindings(
+    setup_default = function(default) list(global = TRUE),
+    .package = "link2GI"
+  )
+  preset <- setupProj(td, folders = "data/link2gi_preset_path", standard_setup = "custom")
+  expect_true(dir.exists(preset$link2gi_preset_path))
+  expect_identical(ls(globalenv(), all.names = TRUE), before)
+})
+
+test_that("explicit local environments remain writable during CRAN checks", {
+  withr::local_envvar(c(`_R_CHECK_PACKAGE_NAME_` = "link2GI", NOT_CRAN = NA_character_))
+  target <- new.env(parent = baseenv())
+  expect_no_warning(makeGlobalVariable("raw", list("original"), envir = target))
+  expect_identical(target$raw, "original")
+  expect_warning(makeGlobalVariable("raw", list("replacement"), envir = target), "already exists")
+  expect_identical(target$raw, "original")
+  expect_no_error(makeGlobalVariable(character(), list(), envir = target))
 })

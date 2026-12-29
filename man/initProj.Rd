@@ -31,7 +31,7 @@ initProj(
 
 \item{code_subfolder}{Additional code directories. \code{src}, \code{src/functions}, and \code{src/configs} are always included.}
 
-\item{global}{Export folder variables when \code{TRUE}.}
+\item{global}{Export folder variables when \code{TRUE}. Suppressed during CRAN package checks; the returned path list is unaffected.}
 
 \item{openproject}{Open the generated project using rstudioapi when \code{TRUE}.}
 

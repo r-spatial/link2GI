@@ -24,7 +24,7 @@ setupProj(
 
 \item{code_subfolder}{Relative code subdirectories.}
 
-\item{global}{Export folder variables when TRUE.}
+\item{global}{Export folder variables when \code{TRUE}. Suppressed during CRAN package checks; the returned path list is unaffected.}
 
 \item{libs}{Package names to load; NULL requests no packages unless supplied by a preset.}
 

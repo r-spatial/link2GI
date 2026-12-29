@@ -13,28 +13,22 @@ Run: https://github.com/r-spatial/link2GI/actions/runs/52495729173
 
 ## R CMD check results
 
-Local `R CMD check --as-cran`, including the PDF manual and all four live GIS
-integrations: 0 errors, 0 warnings, 4 NOTES. Tests: 798 assertions passed,
-0 failures, 0 warnings, 2 Windows-only skips. Examples and vignette rebuilds pass.
-The complete check also passes with a symlinked temporary directory, including
-project creation, canonical bootstrap aliases and the generated project startup.
+Win-builder R-release, Windows Server 2022 x64, R 4.6.2 UCRT, on 2026-12-29:
+0 errors, 0 warnings, 1 NOTE on the preceding archive (commit 57a8e90).
+The NOTE concerned an explicit global assignment.
 
-The successful CI online integration check reports 0 errors, 0 warnings and
-2 NOTES: the explicit global assignment below, and HTTP 502 from the OSGeo4W
-Trac URL. The installation article now links to the reachable official OSGeo
-project page. Recheck that documentation-only change online before submission.
+The revised implementation preserves the documented global=TRUE option.
+Global folder exports are suppressed in CRAN package checks; normal sessions
+retain the existing behavior. An explicit target environment is used for
+assignment. Tests cover CRAN suppression, normal exports and existing bindings.
+Latest local `R CMD check --as-cran`, with NOT_CRAN=false, on 2026-12-29:
+0 errors, 0 warnings, 0 NOTES. Tests, examples, vignette rebuilds and both
+PDF and HTML manual checks pass (2 minutes 11 seconds). Targeted project
+regression tests with NOT_CRAN=true also pass. Updated GitHub and Win-builder
+results remain pending.
 
-Draft: reverse-dependency results and final submission checks remain pending.
-
-The local manual check builds the PDF successfully. The remaining NOTES are:
-
-- renv cannot query CRAN in this network-restricted environment.
-- An assignment to .GlobalEnv implements the documented, explicit global=TRUE
-  option in initProj(). The default is FALSE; existing global bindings are
-  preserved. This behavior has regression tests.
-- HTML manual validation is skipped because HTML Tidy is not installed locally.
-- The gdal_context example slightly exceeds the 5-second combined CPU threshold
-  locally (about 5 seconds CPU, under 5 seconds elapsed).
+Draft: updated platform checks, reverse-dependency results and final submission
+checks remain pending.
 
 ## External software
 

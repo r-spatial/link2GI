@@ -152,6 +152,22 @@ and `version_tbl` hold installation tables. Use `binDir` or `pathOTB` for the
 bin directory, and `otbRoot` or `rootDir` for the root. Access named fields
 rather than relying on a platform-specific list position.
 
+## Optional global folder exports
+
+Existing calls to `initProj(..., global=TRUE)` and
+`setupProj(..., global=TRUE)` remain supported. Folder variables are exported
+as scalar paths, and existing global bindings are preserved with a warning.
+The default remains `global=FALSE`.
+
+During package checks, detected through `_R_CHECK_PACKAGE_NAME_`, global
+exports are suppressed unless the check explicitly sets `NOT_CRAN=true`.
+This keeps the CRAN check from modifying the global environment. Directory
+creation and the returned folder list are unaffected. The GitHub checks
+exercise both normal exports and simulated CRAN suppression.
+
+The returned list is available in both cases; for example, use `dirs$run`
+after `dirs <- setupProj(...)`.
+
 ## Data sources in the examples
 
 The Zensus 2011 download in the GRASS article now uses the current Destatis

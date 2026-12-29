@@ -2,23 +2,27 @@
 % Please edit documentation in R/initProj.R
 \name{makeGlobalVariable}
 \alias{makeGlobalVariable}
-\title{Generates a variable with a certain value in the R environment}
+\title{Assign named values to an environment}
 \usage{
-makeGlobalVariable(names, values)
+makeGlobalVariable(names, values, envir = globalenv())
 }
 \arguments{
-\item{names}{vector with the  names of the variable(s)}
+\item{names}{Names of the variables.}
 
-\item{values}{vector with values of the variable(s)}
+\item{values}{Values corresponding to the names.}
+
+\item{envir}{Target environment; the global environment by default.}
+}
+\value{
+Invisibly returns NULL.
 }
 \description{
-Generates a variable with a certain value in the R environment.
+Existing bindings in the target environment are preserved with a warning.
+Exports to the global environment are suppressed during CRAN package checks.
 }
 \examples{
-\dontrun{
-# creates the global variable \\code{path_data} with the value \\code{~/data}
-makeGlobalVariable(names = 'path_data', values = '~/data')
-}
-
+target <- new.env()
+link2GI:::makeGlobalVariable("path_data", list("~/data"), envir = target)
+target$path_data
 }
 \keyword{internal}
